@@ -14,6 +14,23 @@ function App() {
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [aiStats, setAiStats] = useState({
+    total_skills_known: 100,
+    auto_learned_skills_count: 0,
+    total_resumes_analyzed: 0
+  });
+
+  const fetchAIStats = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai-stats/`);
+      if (res.ok) {
+        const data = await res.json();
+        setAiStats(data);
+      }
+    } catch (err) {
+      console.warn("Could not fetch AI stats:", err);
+    }
+  };
 
   const fetchHistory = async () => {
     try {
@@ -29,6 +46,7 @@ function App() {
 
   useEffect(() => {
     fetchHistory();
+    fetchAIStats();
   }, []);
 
   const handleClearResult = () => {
@@ -64,6 +82,7 @@ function App() {
 
       setResult(data);
       fetchHistory(); // Refresh history with latest entry
+      fetchAIStats(); // Refresh AI learned skills count in real-time
     } catch (err) {
       console.error("Resume analysis error:", err);
       setError(
@@ -90,6 +109,7 @@ function App() {
 
   return (
     <div className="app-layout">
+      {/* Top Header */}
       <header className="app-header">
         <div className="brand">
           <span className="brand-logo">📄</span>
@@ -99,12 +119,22 @@ function App() {
           </div>
         </div>
 
-        <button
-          className="history-toggle-btn"
-          onClick={() => setShowHistory(!showHistory)}
-        >
-          {showHistory ? "✕ Close History" : `📜 History (${history.length})`}
-        </button>
+        <div className="header-actions">
+          {/* Real-time AI Self-Learning Engine Badge */}
+          <div className="ai-status-pill" title="AI actively learns and indexes new technical skills from uploaded resumes">
+            <span className="pulse-dot"></span>
+            <span className="ai-pill-text">
+              🧠 AI Active: <strong>{aiStats.total_skills_known}+</strong> Skills ({aiStats.auto_learned_skills_count} Learned)
+            </span>
+          </div>
+
+          <button
+            className="history-toggle-btn"
+            onClick={() => setShowHistory(!showHistory)}
+          >
+            {showHistory ? "✕ Close History" : `📜 History (${history.length})`}
+          </button>
+        </div>
       </header>
 
       <main className="main-content">
@@ -160,8 +190,9 @@ function App() {
                   <thead>
                     <tr>
                       <th>File Name</th>
-                      <th>Domain</th>
+                      <th>Track</th>
                       <th>Score</th>
+                      <th>Eligibility Verdict</th>
                       <th>Date & Time</th>
                       <th>Action</th>
                     </tr>
@@ -176,14 +207,21 @@ function App() {
                         <td>
                           <span
                             className={`badge-score ${
-                              item.score >= 70
+                              item.score >= 75
                                 ? "high"
-                                : item.score >= 40
+                                : item.score >= 50
                                 ? "mid"
+                                : item.score >= 30
+                                ? "warning"
                                 : "low"
                             }`}
                           >
                             {item.score}%
+                          </span>
+                        </td>
+                        <td className="cell-status">
+                          <span className="badge-eligibility">
+                            {item.eligibility_status || (item.score >= 60 ? "Eligible" : "Needs Review")}
                           </span>
                         </td>
                         <td className="cell-date">{item.created_at}</td>
@@ -243,7 +281,7 @@ function App() {
       )}
 
       <footer className="app-footer">
-        <p>ResumeIQ • Automated Candidate Evaluation & Skill Extraction</p>
+        <p>ResumeIQ • Autonomous AI Skill Learning & Candidate Screening Platform</p>
       </footer>
     </div>
   );

@@ -5,33 +5,9 @@ from docx import Document
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Resume
-from .serializers import ResumeSerializer
-
-IT_SKILLS = [
-    "python",
-    "django",
-    "react",
-    "mysql",
-    "git",
-    "javascript",
-    "html",
-    "css",
-    "sql",
-    "rest api",
-]
-
-NON_IT_SKILLS = [
-    "excel",
-    "tally",
-    "finance",
-    "accounting",
-    "communication",
-    "management",
-    "marketing",
-    "sales",
-    "ms office",
-]
+from .models import Resume, Skill, AIEngineStats
+from .serializers import ResumeSerializer, AIEngineStatsSerializer
+from .ai_engine import evaluate_resume, seed_skills_if_empty
 
 def extract_text_from_file(uploaded_file):
     """
@@ -97,42 +73,59 @@ def screen_resume(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # Normalize job type
-    normalized_job_type = "IT" if str(job_type).strip().upper() == "IT" else "NON_IT"
-    target_skills = IT_SKILLS if normalized_job_type == "IT" else NON_IT_SKILLS
+    # Evaluate resume through the AI Learning & Multi-Pillar Engine
+    eval_result = evaluate_resume(raw_text, job_type=job_type)
 
-    matched_skills = []
-    missing_skills = []
-
-    # Accurate word-boundary matching to prevent false positives (e.g. 'git' in 'digital')
-    for skill in target_skills:
-        pattern = rf"(?<![a-zA-Z0-9_]){re.escape(skill.lower())}(?![a-zA-Z0-9_])"
-        if re.search(pattern, raw_text.lower()):
-            matched_skills.append(skill)
-        else:
-            missing_skills.append(skill)
-
-    total_skills = len(target_skills)
-    score = round((len(matched_skills) / total_skills) * 100, 1) if total_skills > 0 else 0.0
+    domain_label = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "Non-IT"
 
     # Save to database
     resume_record = Resume.objects.create(
         file_name=uploaded_file.name,
-        job_type="IT" if normalized_job_type == "IT" else "Non-IT",
-        score=score,
-        matched_skills=matched_skills,
-        missing_skills=missing_skills,
+        job_type=domain_label,
+        score=eval_result["score"],
+        eligibility_status=eval_result["eligibility_status"],
+        matched_skills=eval_result["matched_skills"],
+        missing_skills=eval_result["missing_skills"],
+        category_breakdown=eval_result["category_breakdown"],
+        ai_insights=eval_result["ai_insights"],
         content=raw_text[:5000]
     )
 
     return Response({
         "id": resume_record.id,
         "file_name": uploaded_file.name,
-        "job_type": "IT" if normalized_job_type == "IT" else "Non-IT",
-        "score": score,
-        "matched_skills": matched_skills,
-        "missing_skills": missing_skills,
-        "total_skills": total_skills
+        "job_type": domain_label,
+        "score": eval_result["score"],
+        "eligibility_status": eval_result["eligibility_status"],
+        "matched_skills": eval_result["matched_skills"],
+        "missing_skills": eval_result["missing_skills"],
+        "category_breakdown": eval_result["category_breakdown"],
+        "ai_insights": eval_result["ai_insights"],
+        "newly_discovered_skills": eval_result["newly_discovered_skills"],
+        "total_skills_known": eval_result["total_skills_known"],
+        "ai_learned_count": eval_result["ai_learned_count"],
+        "total_resumes_trained": eval_result["total_resumes_trained"]
+    }, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+def get_ai_stats(request):
+    """
+    Get real-time statistics of the AI Knowledge Base & Auto-Learned Skills.
+    """
+    seed_skills_if_empty()
+    stats, _ = AIEngineStats.objects.get_or_create(id=1)
+    stats.total_skills_known = Skill.objects.count()
+    stats.auto_learned_skills_count = Skill.objects.filter(is_ai_learned=True).count()
+    stats.save()
+
+    recent_learned = list(Skill.objects.filter(is_ai_learned=True).order_by('-created_at').values_list('name', flat=True)[:10])
+
+    return Response({
+        "total_resumes_analyzed": stats.total_resumes_analyzed,
+        "total_skills_known": stats.total_skills_known,
+        "auto_learned_skills_count": stats.auto_learned_skills_count,
+        "recent_learned_skills": recent_learned
     }, status=status.HTTP_200_OK)
 
 
@@ -141,7 +134,7 @@ def get_history(request):
     """
     Retrieve recently analyzed resumes.
     """
-    resumes = Resume.objects.all().order_by('-created_at')[:20]
+    resumes = Resume.objects.all().order_by('-created_at')[:25]
     serializer = ResumeSerializer(resumes, many=True)
     return Response(serializer.data, status=status.HTTP_200_OK)
 
