@@ -3,7 +3,11 @@ import "./App.css";
 import ResumeForm from "./components/ResumeForm";
 import Result from "./components/Result";
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
+const API_BASE_URL = process.env.REACT_APP_API_URL || (
+  typeof window !== "undefined" && (window.location.port === "3000" || window.location.hostname === "localhost")
+    ? "http://127.0.0.1:8000/api"
+    : "/api"
+);
 
 function App() {
   const [file, setFile] = useState(null);
@@ -73,6 +77,13 @@ function App() {
         method: "POST",
         body: formData,
       });
+
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "Unable to communicate with the Django backend. Please verify your Django server is running at http://127.0.0.1:8000."
+        );
+      }
 
       const data = await response.json();
 
