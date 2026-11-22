@@ -23,13 +23,12 @@ def seed_skills_if_empty():
                 domain=item["domain"],
                 weight=item.get("weight", 1.0),
                 is_ai_learned=False,
-                frequency_count=10 # Base seed weight
+                frequency_count=10
             )
             for item in INITIAL_SKILLS
         ]
         Skill.objects.bulk_create(skill_objects, ignore_conflicts=True)
 
-    # Initialize stats if not present
     stats, _ = AIEngineStats.objects.get_or_create(id=1)
     stats.total_skills_known = Skill.objects.count()
     stats.auto_learned_skills_count = Skill.objects.filter(is_ai_learned=True).count()
@@ -39,36 +38,30 @@ def seed_skills_if_empty():
 def discover_and_learn_new_skills(raw_text, domain="IT"):
     """
     Self-Learning AI Subsystem:
-    Scans candidate resume for newly emerging technical keywords, libraries, and frameworks.
-    Learns and indexes them into the database automatically.
+    Scans candidate resume for newly emerging technical keywords and libraries.
+    Automatically indexes them into the database.
     """
-    # Look for technical skills sections or lists (e.g., "Skills: Python, Prisma, Docker, Vite")
     pattern = r'(?:skills|technologies|tech stack|tools|frameworks|libraries|competencies|proficient with|knowledge of)[:\s\-]+([^\n\r\.\;]{10,250})'
     matches = re.findall(pattern, raw_text, re.IGNORECASE)
 
     extracted_tokens = []
     for match in matches:
-        # Split by commas, slashes, pipes, bullets
         tokens = re.split(r'[,\|\•\/\;\(\)]', match)
         for token in tokens:
             cleaned = token.strip().lower()
-            # Clean non-alphanumeric except common tech symbols (+, #, ., -)
             cleaned = re.sub(r'[^a-zA-Z0-9\+\#\.\- ]', '', cleaned).strip()
             if 2 <= len(cleaned) <= 30 and cleaned not in STOP_WORDS and not cleaned.isdigit():
                 extracted_tokens.append(cleaned)
 
-    # If any token is recognized as a clean new tech keyword (not yet in DB)
     newly_learned = []
     for token in set(extracted_tokens):
-        # Check if already exists
         existing = Skill.objects.filter(name=token).first()
         if existing:
             existing.frequency_count += 1
             existing.save(update_fields=['frequency_count', 'last_seen'])
         else:
-            # High-confidence tech heuristic: must contain recognizable tech suffix or appear clean
             if re.match(r'^[a-zA-Z0-9\+\#\.\-]+( [a-zA-Z0-9\+\#\.\-]+)?$', token):
-                new_skill = Skill.objects.create(
+                Skill.objects.create(
                     name=token,
                     category="AI Discovered & Learned",
                     domain=domain,
@@ -83,7 +76,9 @@ def discover_and_learn_new_skills(raw_text, domain="IT"):
 
 def evaluate_resume(raw_text, job_type="IT"):
     """
-    Comprehensive skill matching, AI auto-learning, and multi-pillar eligibility evaluation.
+    Calibrated multi-pillar software evaluation.
+    Properly penalizes missing software pillars so that candidates only get realistic,
+    earned scores (e.g. 45-65% for entry/junior, 65-80% for mid-level, 80%+ for senior fullstack).
     """
     seed_skills_if_empty()
 
@@ -97,79 +92,179 @@ def evaluate_resume(raw_text, job_type="IT"):
     all_domain_skills = Skill.objects.filter(domain=normalized_domain)
 
     matched_skills = []
-    missing_key_skills = []
     category_breakdown = {}
 
     for skill_obj in all_domain_skills:
         skill_name = skill_obj.name.lower()
-        # Safe word-boundary regex
         regex_pattern = rf"(?<![a-zA-Z0-9_]){re.escape(skill_name)}(?![a-zA-Z0-9_])"
 
         if re.search(regex_pattern, text_lower):
             matched_skills.append(skill_name)
-            # Increment frequency (AI learning popularity)
             Skill.objects.filter(id=skill_obj.id).update(frequency_count=skill_obj.frequency_count + 1)
 
-            # Add to category breakdown
             cat = skill_obj.category
             if cat not in category_breakdown:
                 category_breakdown[cat] = []
             category_breakdown[cat].append(skill_name)
-        else:
-            # Highlight high-weight skills that are missing
-            if skill_obj.weight >= 1.1 and not skill_obj.is_ai_learned:
-                missing_key_skills.append(skill_name)
 
-    # Step 3: Multi-Pillar Eligibility Scoring (Holistic Software Evaluation)
+    # Step 3: Calibrated Scoring
     if normalized_domain == "IT":
-        # 5 Core Pillars of Software Engineering
-        pillars = {
-            "Languages": [s.name for s in all_domain_skills if s.category == "Programming Languages"],
-            "Frameworks": [s.name for s in all_domain_skills if "Framework" in s.category or "Web" in s.category],
-            "Databases": [s.name for s in all_domain_skills if "Database" in s.category],
-            "Cloud & DevOps": [s.name for s in all_domain_skills if "Cloud" in s.category or "DevOps" in s.category],
-            "Core CS & Architecture": [s.name for s in all_domain_skills if "Architecture" in s.category or "Core" in s.category or "AI" in s.category]
+        # Define the 5 Software Pillars and key skills
+        pillar_definitions = {
+            "Languages": {
+                "max": 20,
+                "skills": {'python', 'java', 'javascript', 'typescript', 'c++', 'c#', 'c', 'go', 'golang', 'rust', 'php', 'ruby', 'kotlin', 'swift', 'dart', 'scala'}
+            },
+            "Frameworks": {
+                "max": 25,
+                "skills": {'django', 'fastapi', 'flask', 'react', 'react.js', 'angular', 'vue.js', 'next.js', 'node.js', 'express.js', 'spring boot', 'spring', 'asp.net', '.net', 'laravel', 'flutter', 'react native'}
+            },
+            "Databases": {
+                "max": 20,
+                "skills": {'sql', 'mysql', 'postgresql', 'mongodb', 'redis', 'sqlite', 'oracle', 'cassandra', 'dynamodb', 'elasticsearch'}
+            },
+            "Cloud & DevOps": {
+                "max": 20,
+                "skills": {'aws', 'amazon web services', 'azure', 'gcp', 'google cloud', 'docker', 'kubernetes', 'ci/cd', 'jenkins', 'github actions', 'linux', 'terraform', 'git', 'github', 'gitlab'}
+            },
+            "Architecture & CS": {
+                "max": 15,
+                "skills": {'rest api', 'microservices', 'graphql', 'system design', 'data structures', 'algorithms', 'unit testing', 'oop', 'object-oriented programming', 'kafka', 'websockets', 'agile', 'scrum'}
+            }
         }
 
-        active_pillars = 0
-        for pillar_name, pillar_skills in pillars.items():
-            if any(skill in matched_skills for skill in pillar_skills):
-                active_pillars += 1
+        # Calculate score per pillar
+        earned_scores = {}
+        missing_pillars = []
+        missing_critical_skills = []
 
-        # Pillar Score (Max 70 points for breadth across 5 pillars, 14 pts each)
-        pillar_score = (active_pillars / 5.0) * 70.0
+        # 1. Languages (Max 20)
+        found_langs = [s for s in matched_skills if s in pillar_definitions["Languages"]["skills"]]
+        if len(found_langs) >= 3:
+            earned_scores["Languages"] = 20
+        elif len(found_langs) == 2:
+            earned_scores["Languages"] = 16
+        elif len(found_langs) == 1:
+            earned_scores["Languages"] = 10
+        else:
+            earned_scores["Languages"] = 0
+            missing_pillars.append("Programming Languages")
+            missing_critical_skills.extend(["python", "java", "javascript"])
 
-        # Depth Score (Max 30 points based on total relevant skills found)
-        # 10+ matching skills = full depth marks
-        depth_score = min(len(matched_skills) / 10.0, 1.0) * 30.0
+        # 2. Frameworks (Max 25)
+        found_fws = [s for s in matched_skills if s in pillar_definitions["Frameworks"]["skills"]]
+        if len(found_fws) >= 3:
+            earned_scores["Frameworks"] = 25
+        elif len(found_fws) == 2:
+            earned_scores["Frameworks"] = 19
+        elif len(found_fws) == 1:
+            earned_scores["Frameworks"] = 12
+        else:
+            earned_scores["Frameworks"] = 0
+            missing_pillars.append("Web/Backend Frameworks")
+            missing_critical_skills.extend(["react", "django", "node.js"])
 
-        total_score = round(min(pillar_score + depth_score, 100.0), 1)
+        # 3. Databases (Max 20)
+        found_dbs = [s for s in matched_skills if s in pillar_definitions["Databases"]["skills"]]
+        # Bonus if both Relational (SQL/PostgreSQL/MySQL) and NoSQL/Cache (MongoDB/Redis) are present
+        has_sql = any(s in found_dbs for s in ['sql', 'mysql', 'postgresql', 'sqlite', 'oracle'])
+        has_nosql = any(s in found_dbs for s in ['mongodb', 'redis', 'cassandra', 'dynamodb'])
 
-        # Eligibility Verdict
-        if total_score >= 75:
+        if has_sql and has_nosql:
+            earned_scores["Databases"] = min(15 + (len(found_dbs) * 2), 20)
+        elif len(found_dbs) >= 2:
+            earned_scores["Databases"] = 14
+        elif len(found_dbs) == 1:
+            earned_scores["Databases"] = 9
+        else:
+            earned_scores["Databases"] = 0
+            missing_pillars.append("Databases")
+            missing_critical_skills.extend(["postgresql", "mongodb", "redis"])
+
+        # 4. Cloud & DevOps (Max 20)
+        found_devops = [s for s in matched_skills if s in pillar_definitions["Cloud & DevOps"]["skills"]]
+        has_cloud = any(s in found_devops for s in ['aws', 'amazon web services', 'azure', 'gcp', 'google cloud'])
+        has_containers = any(s in found_devops for s in ['docker', 'kubernetes'])
+        has_git = any(s in found_devops for s in ['git', 'github', 'gitlab'])
+
+        devops_pts = 0
+        if has_git:
+            devops_pts += 5
+        if has_containers:
+            devops_pts += 8
+        if has_cloud:
+            devops_pts += 7
+        if any(s in found_devops for s in ['ci/cd', 'jenkins', 'github actions', 'linux', 'terraform']):
+            devops_pts = min(devops_pts + 3, 20)
+
+        earned_scores["Cloud & DevOps"] = min(devops_pts, 20)
+        if not has_containers:
+            missing_critical_skills.append("docker")
+        if not has_cloud:
+            missing_critical_skills.append("aws")
+        if devops_pts == 0:
+            missing_pillars.append("Cloud & DevOps")
+
+        # 5. Architecture, Testing & Core CS (Max 15)
+        found_arch = [s for s in matched_skills if s in pillar_definitions["Architecture & CS"]["skills"]]
+        arch_pts = 0
+        if any(s in found_arch for s in ['rest api', 'microservices', 'graphql']):
+            arch_pts += 6
+        if any(s in found_arch for s in ['unit testing', 'tdd']):
+            arch_pts += 5
+        if any(s in found_arch for s in ['system design', 'data structures', 'algorithms']):
+            arch_pts += 4
+        if any(s in found_arch for s in ['kafka', 'websockets', 'agile', 'scrum', 'oop', 'object-oriented programming']):
+            arch_pts = min(arch_pts + 3, 15)
+
+        earned_scores["Architecture & CS"] = min(arch_pts, 15)
+        if not any(s in found_arch for s in ['unit testing', 'tdd']):
+            missing_critical_skills.append("unit testing")
+        if not any(s in found_arch for s in ['system design', 'microservices']):
+            missing_critical_skills.append("system design")
+        if arch_pts == 0:
+            missing_pillars.append("Architecture & Testing")
+
+        # Total Score is the exact sum of all 5 pillars
+        raw_total = sum(earned_scores.values())
+        total_score = round(max(0.0, min(float(raw_total), 100.0)), 1)
+
+        # Realistic Deductions & Explanations
+        missing_skills_display = [s for s in missing_critical_skills if s not in matched_skills]
+
+        # Eligibility Verdict & Intelligent AI Recruiter Insights
+        if total_score >= 80:
             eligibility_status = "Highly Eligible (Production Ready)"
             insights = (
-                f"Candidate exhibits strong full-stack capability with {len(matched_skills)} verified IT skills "
-                f"across {active_pillars} software engineering pillars. Recommended for mid/senior developer roles."
+                f"Outstanding software engineering profile ({total_score}% match). Verified competencies across "
+                f"languages, frameworks, databases, and modern cloud deployment. Production-ready for mid-to-senior roles."
             )
-        elif total_score >= 50:
+        elif total_score >= 60:
             eligibility_status = "Eligible for Software Roles"
+            penalties = []
+            if not has_containers:
+                penalties.append("Docker/Containerization")
+            if not has_cloud:
+                penalties.append("AWS/Cloud Infrastructure")
+            if not any(s in found_arch for s in ['unit testing']):
+                penalties.append("Automated Testing")
+
+            penalty_note = f" Missing {', '.join(penalties[:2])} reduced the overall score." if penalties else ""
             insights = (
-                f"Candidate possesses solid core technical skills ({len(matched_skills)} matched across {active_pillars} pillars). "
-                f"Suitable for junior to mid-level software engineering positions."
+                f"Good foundational software background ({total_score}% match). Eligible for Junior to Mid-level Developer positions.{penalty_note}"
             )
-        elif total_score >= 30:
+        elif total_score >= 35:
             eligibility_status = "Partially Eligible (Needs Upskilling)"
-            missing_pillars = [p for p, s_list in pillars.items() if not any(s in matched_skills for s in s_list)]
+            missing_str = ", ".join(missing_pillars[:2]) if missing_pillars else "Cloud and Automated Testing"
             insights = (
-                f"Candidate has introductory technical knowledge but lacks production depth. "
-                f"Missing foundational pillars: {', '.join(missing_pillars[:2])}. Recommend targeted upskilling."
+                f"Candidate exhibits basic technical skills ({total_score}% match), but lacks key industry competencies. "
+                f"Missing critical pillars: {missing_str}. Substantial upskilling needed before corporate interviews."
             )
         else:
-            eligibility_status = "Not Eligible for IT Roles"
+            eligibility_status = "Not Eligible for Core IT Roles"
             insights = (
-                "Insufficient software engineering competencies detected. Candidate does not meet the baseline "
-                "prerequisites for core IT programming roles at this stage."
+                f"Low technical readiness ({total_score}% match). Insufficient software development skills found. "
+                f"Candidate must master a primary language (Python/Java), a framework (Django/React), and databases to qualify."
             )
 
     else:
@@ -177,13 +272,14 @@ def evaluate_resume(raw_text, job_type="IT"):
         total_non_it = all_domain_skills.count()
         match_count = len(matched_skills)
         total_score = round(min((match_count / max(total_non_it * 0.35, 1)) * 100.0, 100.0), 1)
+        missing_skills_display = [s.name for s in all_domain_skills if s.name not in matched_skills and s.weight >= 1.1][:10]
 
         if total_score >= 70:
             eligibility_status = "Highly Eligible (Domain Specialist)"
-            insights = f"Candidate displays comprehensive background with {match_count} key business/operational skills."
+            insights = f"Candidate displays strong operational experience with {match_count} verified domain skills."
         elif total_score >= 45:
             eligibility_status = "Eligible for Corporate Roles"
-            insights = f"Candidate matches key standard operational requirements with {match_count} verified domain skills."
+            insights = f"Candidate matches standard operational requirements with {match_count} verified domain competencies."
         else:
             eligibility_status = "Requires Skill Enhancement"
             insights = "Limited domain-specific certifications or competencies found. Further skill development advised."
@@ -199,7 +295,7 @@ def evaluate_resume(raw_text, job_type="IT"):
         "score": total_score,
         "eligibility_status": eligibility_status,
         "matched_skills": matched_skills,
-        "missing_skills": missing_key_skills[:12], # Most important missing ones
+        "missing_skills": missing_skills_display[:10],
         "category_breakdown": category_breakdown,
         "ai_insights": insights,
         "newly_discovered_skills": newly_discovered,
