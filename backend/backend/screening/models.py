@@ -28,6 +28,7 @@ class Resume(models.Model):
     eligibility_status = models.CharField(max_length=100, default='Eligible')
     matched_skills = models.JSONField(default=list, blank=True)
     missing_skills = models.JSONField(default=list, blank=True)
+    irrelevant_skills = models.JSONField(default=list, blank=True)
     category_breakdown = models.JSONField(default=dict, blank=True)
     ai_insights = models.TextField(blank=True, default='')
     job_description = models.TextField(blank=True, default='')

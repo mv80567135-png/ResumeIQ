@@ -16,6 +16,7 @@ class ResumeSerializer(serializers.ModelSerializer):
             'eligibility_status',
             'matched_skills',
             'missing_skills',
+            'irrelevant_skills',
             'category_breakdown',
             'ai_insights',
             'job_description',

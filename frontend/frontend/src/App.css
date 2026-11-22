@@ -1514,62 +1514,336 @@ select:focus {
 }
 
 /* ==========================================================================
-   Candidate Greeting Banner
+   Candidate Greeting Card (Ultra-Unique Modern Headline)
    ========================================================================== */
-.candidate-greeting-banner {
+.candidate-greeting-card {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #1e293b 100%);
+  border: 1.5px solid #4338ca;
+  border-radius: 16px;
+  padding: clamp(18px, 4vw, 26px);
+  color: #ffffff;
   display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+
+.candidate-greeting-card::before {
+  content: "";
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.greeting-pill-tag {
+  display: inline-flex;
   align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #c7d2fe;
+  width: fit-content;
+}
+
+.greeting-content-row {
+  display: flex;
   justify-content: space-between;
-  background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
-  border: 1.5px solid #bfdbfe;
-  padding: 18px 22px;
-  border-radius: 14px;
+  align-items: center;
   gap: 16px;
   flex-wrap: wrap;
 }
 
-.greeting-avatar {
-  font-size: 38px;
-  line-height: 1;
+.greeting-text-wrap {
+  flex: 1;
+  min-width: 250px;
+}
+
+.greeting-headline {
+  font-size: clamp(1.4rem, 4vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.greeting-hi {
+  color: #93c5fd;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.greeting-name {
+  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 900;
+  padding: 0 4px;
+}
+
+.greeting-role-line {
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  color: #e2e8f0;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.greeting-role-highlight {
+  color: #facc15;
+  font-weight: 800;
+  text-decoration: underline dotted #facc15;
+  text-underline-offset: 4px;
+}
+
+.greeting-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.meta-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.greeting-score-display {
+  flex-shrink: 0;
+}
+
+.score-circle {
+  width: 86px;
+  height: 86px;
   background: #ffffff;
-  width: 56px;
-  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  border: 4px solid #38bdf8;
+}
+
+.greeting-score-display.status-high .score-circle {
+  border-color: #22c55e;
+}
+
+.greeting-score-display.status-mid .score-circle {
+  border-color: #3b82f6;
+}
+
+.greeting-score-display.status-warning .score-circle {
+  border-color: #f59e0b;
+}
+
+.greeting-score-display.status-low .score-circle {
+  border-color: #ef4444;
+}
+
+.score-circle .score-val {
+  font-size: 1.55rem;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1;
+}
+
+.score-circle .score-caption {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   Clean 3-Box Skill Analysis (Matched, Missing, Irrelevant)
+   ========================================================================== */
+.skills-three-box-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skills-three-box-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+
+.skill-column-box {
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.2s ease;
+}
+
+.skill-column-box.box-matched {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+}
+
+.skill-column-box.box-missing {
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+}
+
+.skill-column-box.box-irrelevant {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+}
+
+.box-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+  padding-bottom: 10px;
+}
+
+.box-icon-circle {
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  font-size: 0.95rem;
+  font-weight: 800;
   flex-shrink: 0;
 }
 
-.greeting-text-area {
-  flex: 1;
-  min-width: 240px;
+.box-icon-circle.green {
+  background: #bbf7d0;
+  color: #166534;
 }
 
-.greeting-title {
-  font-size: clamp(1.2rem, 3.5vw, 1.5rem);
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.3;
+.box-icon-circle.red {
+  background: #fecaca;
+  color: #991b1b;
 }
 
-.highlight-candidate-name {
-  color: #2563eb;
-  text-decoration: underline;
-  text-decoration-color: #93c5fd;
-  text-underline-offset: 4px;
-}
-
-.highlight-role-name {
-  color: #7c3aed;
-}
-
-.greeting-subtitle {
-  font-size: 0.85rem;
+.box-icon-circle.neutral {
+  background: #e2e8f0;
   color: #475569;
-  margin-top: 6px;
-  line-height: 1.4;
+}
+
+.box-header-text {
+  flex: 1;
+}
+
+.box-header-text h4 {
+  font-size: 0.95rem;
+  color: #0f172a;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.box-sub-label {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.box-count-badge {
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+
+.box-count-badge.green {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.box-count-badge.red {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.box-count-badge.neutral {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.box-irrelevant-hint {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: -4px;
+  font-style: italic;
+}
+
+.box-tags-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+
+.skill-pill-item {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.skill-pill-item.matched {
+  background: #ffffff;
+  border: 1px solid #86efac;
+  color: #15803d;
+}
+
+.skill-pill-item.missing {
+  background: #ffffff;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+}
+
+.skill-pill-item.irrelevant {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.empty-box-msg {
+  font-size: 0.8rem;
+  color: #64748b;
+  font-style: italic;
+  padding: 8px 0;
+}
+
+/* Dropdown select placeholder style */
+.select-placeholder {
+  color: #64748b !important;
+}
+
+/* Responsive updates for 3-box layout */
+@media (max-width: 840px) {
+  .skills-three-box-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ==========================================================================

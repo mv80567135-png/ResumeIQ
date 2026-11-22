@@ -3,24 +3,34 @@ import React, { useRef, useState } from "react";
 export const DEFAULT_ROLES = {
   IT: [
     { id: "full-stack", name: "Full Stack Developer", icon: "💻", desc: "Frontend, Backend & Database development" },
+    { id: "ai-engineer", name: "AI / Machine Learning Engineer", icon: "🤖", desc: "Deep Learning, PyTorch, TensorFlow & Neural Networks" },
+    { id: "genai-engineer", name: "Generative AI & LLM Engineer", icon: "✨", desc: "LangChain, RAG, Vector DBs, Prompt Engineering & LLMs" },
     { id: "backend", name: "Backend Developer", icon: "⚙️", desc: "APIs, microservices, databases & server architecture" },
     { id: "frontend", name: "Frontend Developer", icon: "🎨", desc: "React, UI/UX, responsive design & web apps" },
-    { id: "data-science", name: "Data Scientist / ML Engineer", icon: "🧪", desc: "Machine Learning, predictive models & AI pipelines" },
-    { id: "devops", name: "DevOps / Cloud Engineer", icon: "☁️", desc: "CI/CD, Docker, Kubernetes & Cloud infrastructure" },
+    { id: "data-scientist", name: "Data Scientist", icon: "🧪", desc: "Statistics, predictive modeling & business intelligence" },
+    { id: "devops", name: "DevOps & Cloud Architect", icon: "☁️", desc: "CI/CD, Docker, Kubernetes & AWS/Cloud infrastructure" },
     { id: "data-analyst", name: "Data Analyst", icon: "📊", desc: "SQL, Excel, Business intelligence & Tableau/Power BI" },
-    { id: "qa-tester", name: "QA / Automation Tester", icon: "🔍", desc: "Test automation, Selenium, regression & test suites" },
-    { id: "cybersecurity", name: "Cybersecurity Analyst", icon: "🛡️", desc: "Network security, vulnerability assessment & info-sec" },
-    { id: "mobile-dev", name: "Mobile App Developer", icon: "📱", desc: "Flutter, React Native, iOS & Android development" },
-    { id: "software-engineer", name: "Software Engineer (General)", icon: "🚀", desc: "Core algorithms, data structures & OOP" }
+    { id: "big-data", name: "Big Data Engineer", icon: "🗄️", desc: "Apache Spark, Hadoop, Kafka, ETL pipelines & Data Lakes" },
+    { id: "cybersecurity", name: "Cybersecurity & InfoSec Analyst", icon: "🛡️", desc: "Network security, vulnerability assessment & info-sec" },
+    { id: "qa-tester", name: "QA & Automation Testing Engineer", icon: "🔍", desc: "Test automation, Selenium, regression & test suites" },
+    { id: "mobile-dev", name: "Mobile App Developer (iOS / Android)", icon: "📱", desc: "Flutter, React Native, iOS & Android development" },
+    { id: "network-sysadmin", name: "Network & Systems Administrator", icon: "🌐", desc: "Linux, Windows Server, Active Directory, DNS & firewalls" },
+    { id: "dba", name: "Database Administrator (DBA)", icon: "💾", desc: "PostgreSQL, MySQL, Oracle, indexing & replication" },
+    { id: "ui-ux-dev", name: "UI / UX Designer & Frontend Tech", icon: "🎯", desc: "Figma, design systems, wireframing & responsive web" },
+    { id: "software-engineer", name: "Software Engineer (Core Systems)", icon: "🚀", desc: "Core algorithms, data structures & memory systems" }
   ],
   NON_IT: [
-    { id: "accountant", name: "Accountant / Financial Analyst", icon: "💰", desc: "Tally, financial modeling, auditing & taxation" },
-    { id: "digital-marketing", name: "Digital Marketing Specialist", icon: "📈", desc: "SEO, social media, performance marketing & analytics" },
-    { id: "hr-executive", name: "Human Resources (HR) Executive", icon: "👥", desc: "Recruitment, payroll, talent acquisition & employee relations" },
-    { id: "sales-bd", name: "Sales & Business Development", icon: "🤝", desc: "Lead generation, B2B sales & CRM pipeline management" },
-    { id: "operations", name: "Operations / Supply Chain Manager", icon: "📦", desc: "Logistics, inventory management & process optimization" },
-    { id: "customer-support", name: "Customer Support Specialist", icon: "🎧", desc: "Client communication, ticket resolution & customer care" },
-    { id: "business-analyst", name: "Business Analyst (Non-IT)", icon: "📋", desc: "Process modeling, stakeholder alignment & requirements" }
+    { id: "ca-finance", name: "Chartered Accountant / Financial Analyst", icon: "💰", desc: "Tally, financial modeling, auditing & taxation" },
+    { id: "investment-banking", name: "Investment Banking & Equity Research", icon: "📈", desc: "DCF valuation, M&A due diligence & financial analysis" },
+    { id: "digital-marketing", name: "Digital Marketing & Growth Specialist", icon: "🚀", desc: "SEO, social media, performance marketing & analytics" },
+    { id: "seo-content", name: "SEO, Content & Social Media Strategist", icon: "✍️", desc: "Content strategy, keyword research & copywriting" },
+    { id: "hr-generalist", name: "HR Generalist & Talent Acquisition", icon: "👥", desc: "Recruitment, payroll, talent acquisition & employee relations" },
+    { id: "b2b-sales", name: "Corporate B2B Sales & Account Executive", icon: "🤝", desc: "Lead generation, B2B sales & CRM pipeline management" },
+    { id: "supply-chain", name: "Supply Chain & Logistics Operations Manager", icon: "📦", desc: "Logistics, inventory management & procurement" },
+    { id: "customer-success", name: "Customer Success & Relationship Specialist", icon: "🎧", desc: "Client communication, ticket resolution & customer care" },
+    { id: "business-analyst", name: "Business Analyst (Corporate)", icon: "📋", desc: "Process modeling, stakeholder alignment & requirements" },
+    { id: "legal-compliance", name: "Corporate Legal & Compliance Specialist", icon: "⚖️", desc: "Contract management, regulatory compliance & risk" },
+    { id: "admin-ops", name: "Executive Administrative & Office Operations", icon: "🏢", desc: "Office facilities, scheduling, budgeting & coordination" }
   ]
 };
 
@@ -76,10 +86,8 @@ function ResumeForm({
       if (domainRoles.length > 0) {
         setRoleName(domainRoles[0].name);
       }
-      // Immediately open role popup so user can choose which role!
       setShowRoleModal(true);
     } else if (newVal === "JD") {
-      // Immediately open JD popup so user can paste their job description!
       setTempJdText(jobDescription || "");
       setShowJdModal(true);
     }
@@ -122,7 +130,7 @@ function ResumeForm({
 
   return (
     <div className="form-card">
-      {/* 1. Target Industry / Domain Dropdown with placeholder & options */}
+      {/* 1. Target Industry / Domain Dropdown with placeholder & professional labels */}
       <div className="form-group">
         <label htmlFor="job-type-select">Target Industry / Domain</label>
         <select
@@ -132,10 +140,10 @@ function ResumeForm({
           disabled={loading}
           className={!jobType ? "select-placeholder" : ""}
         >
-          <option value="">-- Select your domain --</option>
-          <option value="IT">IT & Software Engineering</option>
-          <option value="NON_IT">Non-IT (Finance, Accounts, Sales, Ops)</option>
-          <option value="JD">I have a Job Description</option>
+          <option value="">-- Select Your Screening Domain / Mode --</option>
+          <option value="IT">IT & Technology (Software, Cloud, AI & Engineering)</option>
+          <option value="NON_IT">Non-IT & Corporate (Finance, HR, Sales, Operations)</option>
+          <option value="JD">Direct Job Description Match (Custom JD Requirements)</option>
         </select>
       </div>
 
@@ -248,7 +256,7 @@ function ResumeForm({
         className={`submit-btn ${loading ? "loading" : ""}`}
         onClick={() => {
           if (!jobType) {
-            alert("Please select your domain first (IT, Non-IT, or I have a Job Description).");
+            alert("Please select your screening domain first.");
             return;
           }
           if (jobType === "JD" && (!jobDescription || jobDescription.trim().length < 15)) {
@@ -287,7 +295,7 @@ function ResumeForm({
                   {activeDomain === "IT" ? "💻" : "💼"}
                 </span>
                 <div>
-                  <h3>Select {activeDomain === "IT" ? "IT" : "Non-IT"} Job Role</h3>
+                  <h3>Select {activeDomain === "IT" ? "IT & Tech" : "Corporate"} Job Role</h3>
                   <p>Choose which specific role you want to evaluate the candidate against:</p>
                 </div>
               </div>
@@ -335,7 +343,7 @@ function ResumeForm({
       )}
 
       {/* ============================================================
-          POPUP MODAL 2: Job Description Popup
+          POPUP MODAL 2: Job Description Popup (No "Optional" label)
           ============================================================ */}
       {showJdModal && (
         <div className="modal-backdrop" onClick={() => setShowJdModal(false)}>
@@ -347,7 +355,7 @@ function ResumeForm({
               <div className="modal-header-text">
                 <span className="modal-title-icon">📋</span>
                 <div>
-                  <h3>Job Description (Optional)</h3>
+                  <h3>Target Job Description</h3>
                   <p>Paste the job requirements to benchmark candidate skills specifically against this JD:</p>
                 </div>
               </div>
@@ -363,7 +371,7 @@ function ResumeForm({
             <div className="modal-jd-body">
               <textarea
                 className="modal-jd-textarea"
-                placeholder="Paste the job description or role requirements here... (e.g. Looking for a Python Developer with 3+ years experience in Django, React, AWS, Docker...)"
+                placeholder="Paste the job description or role requirements here... (e.g. Looking for a Python/AI Engineer with experience in PyTorch, LangChain, Docker, AWS...)"
                 rows={7}
                 value={tempJdText}
                 onChange={(e) => setTempJdText(e.target.value)}
