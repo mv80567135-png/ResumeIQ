@@ -276,7 +276,10 @@ function ResumeForm({
         ) : jobType === "JD" ? (
           "🔍 Analyze Resume Against Job Description"
         ) : (
-          `🔍 Analyze Resume for ${roleName || "Selected Role"}`
+          <span className="submit-btn-content">
+            <span>🔍 Analyze Resume</span>
+            {roleName && <span className="submit-btn-role-tag">for {roleName}</span>}
+          </span>
         )}
       </button>
 
