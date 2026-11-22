@@ -11,8 +11,8 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || (
 
 function App() {
   const [file, setFile] = useState(null);
-  const [jobType, setJobType] = useState("IT");
-  const [roleName, setRoleName] = useState("Full Stack Developer");
+  const [jobType, setJobType] = useState("");
+  const [roleName, setRoleName] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [availableRoles, setAvailableRoles] = useState(DEFAULT_ROLES);
   const [result, setResult] = useState(null);
@@ -284,7 +284,13 @@ function App() {
                             className="view-btn"
                             onClick={() => {
                               setFile({ name: item.file_name || "Resume.pdf", size: 0 });
-                              setJobType(item.job_type === "Non-IT" ? "NON_IT" : "IT");
+                              setJobType(
+                                item.job_type === "Job Description"
+                                  ? "JD"
+                                  : item.job_type === "Non-IT"
+                                  ? "NON_IT"
+                                  : "IT"
+                              );
                               if (item.role_name) setRoleName(item.role_name);
                               if (item.job_description) setJobDescription(item.job_description);
                               setResult(item);

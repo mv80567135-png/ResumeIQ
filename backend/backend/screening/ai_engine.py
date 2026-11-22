@@ -43,7 +43,6 @@ def extract_candidate_name(raw_text, file_name=""):
     and falls back to sanitizing the filename (e.g. 'Muralitharan_Resume_.pdf' -> 'Muralitharan').
     """
     if raw_text:
-        # 1. Explicit label pattern
         label_match = re.search(
             r'(?:candidate\s+name|full\s+name|name)\s*[:\-]\s*([A-Za-z\s\.\']{2,40})',
             raw_text,
@@ -54,7 +53,6 @@ def extract_candidate_name(raw_text, file_name=""):
             if len(candidate) >= 2 and not any(kw in candidate.lower() for kw in ['resume', 'cv', 'curriculum', 'page', 'profile']):
                 return candidate.title()
 
-        # 2. Inspect top non-empty lines
         lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
         ignore_keywords = {
             'resume', 'curriculum', 'vitae', 'cv', 'profile', 'summary', 'bio', 'biodata',
@@ -75,7 +73,6 @@ def extract_candidate_name(raw_text, file_name=""):
                 if all(len(w) >= 2 for w in words) and 3 <= len(cleaned) <= 35:
                     return " ".join(words).title()
 
-    # 3. Fallback to filename
     if file_name:
         base_name = re.sub(r'\.(pdf|docx|txt|doc)$', '', file_name, flags=re.IGNORECASE)
         base_name = re.sub(r'[_+\-\.]', ' ', base_name)
@@ -237,29 +234,27 @@ def compute_single_role_evaluation(r, normalized_domain, matched_skills, has_jd=
 def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", file_name=""):
     """
     Multi-Dimensional Intelligent Candidate Evaluation:
-    1. Extracts candidate name for personalized greeting.
-    2. Dynamically trains AI with discovered skills from Resume and JD.
-    3. Evaluates against specific Job Role requirements (Primary & Secondary skills).
-    4. Evaluates optional Job Description match (JD skills vs Candidate skills).
-    5. Computes score across all available roles in the domain for instant role switching.
+    Handles IT, Non-IT, or direct Job Description ('JD') screening mode.
     """
     seed_skills_if_empty()
 
-    normalized_domain = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "NON_IT"
     text_lower = raw_text.lower()
-
-    # Step 1: Extract candidate name
     candidate_name = extract_candidate_name(raw_text, file_name=file_name)
 
-    # Step 2: Resolve role definition
-    role = get_role_definition(normalized_domain, role_name)
-    resolved_role_name = role["name"]
+    is_jd_mode = str(job_type).strip().upper() in ["JD", "JOB_DESCRIPTION"]
 
-    # Step 3: Self-learning discovery from Resume
+    # If direct JD mode, match across all skills
+    if is_jd_mode:
+        normalized_domain = "IT"  # default domain fallback
+        all_domain_skills = list(Skill.objects.all())
+    else:
+        normalized_domain = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "NON_IT"
+        all_domain_skills = list(Skill.objects.filter(domain=normalized_domain))
+
+    # Self-learning discovery from Resume
     newly_discovered_resume = discover_and_learn_new_skills(raw_text, domain=normalized_domain)
 
-    # Step 4: Fetch all known skills in domain and match against candidate resume
-    all_domain_skills = list(Skill.objects.filter(domain=normalized_domain))
+    # Match skills from resume
     matched_skills = []
     category_breakdown = {}
 
@@ -276,20 +271,20 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
                 category_breakdown[cat] = []
             category_breakdown[cat].append(skill_name)
 
-    # Step 5: Process Optional Job Description (JD)
+    # Process Job Description (JD)
     jd_score = None
     jd_matched_skills = []
     jd_missing_skills = []
     newly_discovered_jd = []
 
-    has_jd = bool(job_description and len(job_description.strip()) >= 20)
+    has_jd = bool(job_description and len(job_description.strip()) >= 15)
 
     if has_jd:
         jd_text_lower = job_description.lower()
         newly_discovered_jd = discover_and_learn_new_skills(job_description, domain=normalized_domain)
 
         jd_required_skills = []
-        for skill_obj in Skill.objects.filter(domain=normalized_domain):
+        for skill_obj in Skill.objects.all():
             s_name = skill_obj.name.lower()
             regex_pat = rf"(?<![a-zA-Z0-9_]){re.escape(s_name)}(?![a-zA-Z0-9_])"
             if re.search(regex_pat, jd_text_lower):
@@ -301,24 +296,71 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
             jd_missing_skills = [s for s in jd_required_skills if s not in matched_skills]
             jd_score = round((len(jd_matched_skills) / len(jd_required_skills)) * 100.0, 1)
 
-    # Step 6: Evaluate against all available roles in this domain for instant switching
-    all_roles_evaluations = {}
-    domain_roles = JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"])
-    for r in domain_roles:
-        single_eval = compute_single_role_evaluation(
-            r=r,
-            normalized_domain=normalized_domain,
-            matched_skills=matched_skills,
-            has_jd=has_jd,
-            jd_score=jd_score,
-            jd_matched_skills=jd_matched_skills,
-            jd_missing_skills=jd_missing_skills,
-            candidate_name=candidate_name
-        )
-        all_roles_evaluations[r["name"]] = single_eval
+    # If in direct JD mode, score is purely the JD match
+    if is_jd_mode:
+        resolved_role_name = "Job Description Match"
+        if has_jd and jd_score is not None:
+            final_score = jd_score
+            missing_skills = jd_missing_skills[:12]
+            if final_score >= 80:
+                eligibility_status = "Highly Eligible (JD Match)"
+                insights = (
+                    f"Hiii {candidate_name}! Outstanding match ({final_score}%) against the provided Job Description. "
+                    f"Your resume demonstrates {len(jd_matched_skills)} of {len(jd_matched_skills) + len(jd_missing_skills)} required technical competencies."
+                )
+            elif final_score >= 60:
+                eligibility_status = "Eligible for Position"
+                missing_prev = ", ".join(jd_missing_skills[:2]) if jd_missing_skills else ""
+                insights = (
+                    f"Hiii {candidate_name}! Good foundational match ({final_score}%) for this Job Description. "
+                    f"Key missing skills to bridge: {missing_prev}."
+                )
+            elif final_score >= 40:
+                eligibility_status = "Partially Eligible (Upskilling Needed)"
+                missing_prev = ", ".join(jd_missing_skills[:3]) if jd_missing_skills else ""
+                insights = (
+                    f"Hiii {candidate_name}! Moderate alignment ({final_score}%) with the Job Description. "
+                    f"Consider building experience in: {missing_prev}."
+                )
+            else:
+                eligibility_status = "Significant Skill Gaps"
+                insights = (
+                    f"Hiii {candidate_name}! Low match ({final_score}%) with the specified Job Description requirements. "
+                    f"Substantial skill additions needed."
+                )
+        else:
+            final_score = 50.0
+            missing_skills = []
+            eligibility_status = "Review Required"
+            insights = f"Hiii {candidate_name}! No specific requirements could be parsed from the provided text."
 
-    # Selected role evaluation
-    active_eval = all_roles_evaluations.get(resolved_role_name, list(all_roles_evaluations.values())[0])
+        all_roles_evaluations = {}
+
+    else:
+        # IT or Non-IT Role Benchmark
+        role = get_role_definition(normalized_domain, role_name)
+        resolved_role_name = role["name"]
+
+        all_roles_evaluations = {}
+        domain_roles = JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"])
+        for r in domain_roles:
+            single_eval = compute_single_role_evaluation(
+                r=r,
+                normalized_domain=normalized_domain,
+                matched_skills=matched_skills,
+                has_jd=has_jd,
+                jd_score=jd_score,
+                jd_matched_skills=jd_matched_skills,
+                jd_missing_skills=jd_missing_skills,
+                candidate_name=candidate_name
+            )
+            all_roles_evaluations[r["name"]] = single_eval
+
+        active_eval = all_roles_evaluations.get(resolved_role_name, list(all_roles_evaluations.values())[0])
+        final_score = active_eval["score"]
+        eligibility_status = active_eval["eligibility_status"]
+        insights = active_eval["ai_insights"]
+        missing_skills = active_eval["missing_skills"]
 
     # Update AI Engine Stats
     stats, _ = AIEngineStats.objects.get_or_create(id=1)
@@ -332,12 +374,12 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
     return {
         "candidate_name": candidate_name,
         "role_name": resolved_role_name,
-        "score": active_eval["score"],
-        "eligibility_status": active_eval["eligibility_status"],
+        "score": final_score,
+        "eligibility_status": eligibility_status,
         "matched_skills": matched_skills,
-        "missing_skills": active_eval["missing_skills"],
+        "missing_skills": missing_skills,
         "category_breakdown": category_breakdown,
-        "ai_insights": active_eval["ai_insights"],
+        "ai_insights": insights,
         "job_description": job_description if has_jd else "",
         "jd_score": jd_score,
         "jd_matched_skills": jd_matched_skills,

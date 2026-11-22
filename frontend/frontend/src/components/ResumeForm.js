@@ -64,18 +64,25 @@ function ResumeForm({
     if (onClearResult) onClearResult();
   };
 
-  const handleDomainChange = (newDomain) => {
-    setJobType(newDomain);
-    const domainRoles =
-      (availableRoles && availableRoles[newDomain]) ||
-      DEFAULT_ROLES[newDomain] ||
-      [];
-    if (domainRoles.length > 0) {
-      setRoleName(domainRoles[0].name);
-    }
-    // Automatically trigger the popup so user can pick which role in this domain!
-    setShowRoleModal(true);
+  const handleDomainChange = (newVal) => {
+    setJobType(newVal);
     if (onClearResult) onClearResult();
+
+    if (newVal === "IT" || newVal === "NON_IT") {
+      const domainRoles =
+        (availableRoles && availableRoles[newVal]) ||
+        DEFAULT_ROLES[newVal] ||
+        [];
+      if (domainRoles.length > 0) {
+        setRoleName(domainRoles[0].name);
+      }
+      // Immediately open role popup so user can choose which role!
+      setShowRoleModal(true);
+    } else if (newVal === "JD") {
+      // Immediately open JD popup so user can paste their job description!
+      setTempJdText(jobDescription || "");
+      setShowJdModal(true);
+    }
   };
 
   const handleSelectRole = (chosenRoleName) => {
@@ -115,7 +122,7 @@ function ResumeForm({
 
   return (
     <div className="form-card">
-      {/* 1. Target Industry / Domain Dropdown */}
+      {/* 1. Target Industry / Domain Dropdown with placeholder & options */}
       <div className="form-group">
         <label htmlFor="job-type-select">Target Industry / Domain</label>
         <select
@@ -123,65 +130,74 @@ function ResumeForm({
           value={jobType}
           onChange={(e) => handleDomainChange(e.target.value)}
           disabled={loading}
+          className={!jobType ? "select-placeholder" : ""}
         >
+          <option value="">-- Select your domain --</option>
           <option value="IT">IT & Software Engineering</option>
           <option value="NON_IT">Non-IT (Finance, Accounts, Sales, Ops)</option>
+          <option value="JD">I have a Job Description</option>
         </select>
       </div>
 
-      {/* 2. Sub-Row: Selected Role Indicator + Job Description Option */}
-      <div className="form-options-row">
-        {/* Selected Role Button (Opens Role Popup) */}
-        <div className="option-item">
-          <span className="option-label">Target Role:</span>
-          <button
-            type="button"
-            className="role-selector-btn"
-            onClick={() => setShowRoleModal(true)}
-            disabled={loading}
-            title="Click to change target role"
-          >
-            <span className="role-btn-name">🎯 {roleName || "Choose Role"}</span>
-            <span className="role-btn-change">Change ▾</span>
-          </button>
-        </div>
-
-        {/* Job Description Option Button (Opens JD Popup) */}
-        <div className="option-item">
-          <span className="option-label">Job Description:</span>
-          {jobDescription && jobDescription.trim().length > 0 ? (
-            <div className="jd-applied-group">
+      {/* 2. Sub-Row: ONLY shown AFTER a selection is made! */}
+      {jobType && (
+        <div className="form-options-row">
+          {/* For IT or Non-IT: Show Target Role with Change button */}
+          {(jobType === "IT" || jobType === "NON_IT") && (
+            <div className="option-item">
+              <span className="option-label">Target Role:</span>
               <button
                 type="button"
-                className="jd-applied-badge"
-                onClick={handleOpenJdModal}
+                className="role-selector-btn"
+                onClick={() => setShowRoleModal(true)}
                 disabled={loading}
-                title="Click to view/edit attached Job Description"
+                title="Click to change target role"
               >
-                ✓ JD Attached ({jdWordCount} words) ✏️
-              </button>
-              <button
-                type="button"
-                className="jd-quick-clear-btn"
-                onClick={() => setJobDescription("")}
-                disabled={loading}
-                title="Remove Job Description"
-              >
-                ✕
+                <span className="role-btn-name">🎯 {roleName || "Select Role"}</span>
+                <span className="role-btn-change">Change ▾</span>
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              className="jd-open-popup-btn"
-              onClick={handleOpenJdModal}
-              disabled={loading}
-            >
-              📋 + Add Job Description
-            </button>
+          )}
+
+          {/* For JD Mode: Show JD status with Edit / Paste button */}
+          {jobType === "JD" && (
+            <div className="option-item">
+              <span className="option-label">Job Description:</span>
+              {jobDescription && jobDescription.trim().length > 0 ? (
+                <div className="jd-applied-group">
+                  <button
+                    type="button"
+                    className="jd-applied-badge"
+                    onClick={handleOpenJdModal}
+                    disabled={loading}
+                    title="Click to view/edit attached Job Description"
+                  >
+                    ✓ JD Attached ({jdWordCount} words) ✏️
+                  </button>
+                  <button
+                    type="button"
+                    className="jd-quick-clear-btn"
+                    onClick={() => setJobDescription("")}
+                    disabled={loading}
+                    title="Remove Job Description"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="jd-open-popup-btn"
+                  onClick={handleOpenJdModal}
+                  disabled={loading}
+                >
+                  📋 Paste Job Description
+                </button>
+              )}
+            </div>
           )}
         </div>
-      </div>
+      )}
 
       {/* 3. Upload Candidate Resume Dropzone */}
       <div className="form-group">
@@ -230,13 +246,27 @@ function ResumeForm({
       {/* Submit Button */}
       <button
         className={`submit-btn ${loading ? "loading" : ""}`}
-        onClick={onSubmit}
+        onClick={() => {
+          if (!jobType) {
+            alert("Please select your domain first (IT, Non-IT, or I have a Job Description).");
+            return;
+          }
+          if (jobType === "JD" && (!jobDescription || jobDescription.trim().length < 15)) {
+            setShowJdModal(true);
+            return;
+          }
+          onSubmit();
+        }}
         disabled={loading || !file}
       >
         {loading ? (
           <>
-            <span className="spinner"></span> Analyzing Resume for {roleName}...
+            <span className="spinner"></span> Analyzing Resume...
           </>
+        ) : !jobType ? (
+          "🔍 Select Domain to Analyze"
+        ) : jobType === "JD" ? (
+          "🔍 Analyze Resume Against Job Description"
         ) : (
           `🔍 Analyze Resume for ${roleName || "Selected Role"}`
         )}

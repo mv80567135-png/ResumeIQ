@@ -85,7 +85,10 @@ def screen_resume(request):
         file_name=uploaded_file.name
     )
 
-    domain_label = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "Non-IT"
+    if str(job_type).strip().upper() in ["JD", "JOB_DESCRIPTION"]:
+        domain_label = "Job Description"
+    else:
+        domain_label = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "Non-IT"
 
     # Save to database
     resume_record = Resume.objects.create(

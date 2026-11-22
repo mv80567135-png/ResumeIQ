@@ -80,3 +80,25 @@ class ScreeningAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]['candidate_name'], "Kishore Kumar")
+
+    def test_resume_direct_jd_mode(self):
+        content = b"Kishore Kumar\nSkills: Python, Django, Docker, AWS, Git"
+        file = SimpleUploadedFile("Kishore.txt", content, content_type="text/plain")
+        jd = "We need an engineer experienced with Python, Django, Docker, AWS and Kubernetes."
+
+        response = self.client.post(
+            '/api/screen/',
+            {
+                'resume': file,
+                'job_type': 'JD',
+                'job_description': jd
+            },
+            format='multipart'
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['candidate_name'], "Kishore Kumar")
+        self.assertEqual(response.data['job_type'], "Job Description")
+        self.assertIn("python", response.data['matched_skills'])
+        self.assertIsNotNone(response.data['jd_score'])
+        self.assertGreater(response.data['jd_score'], 50)
