@@ -1,4 +1,25 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
+
+export const DOMAIN_OPTIONS = [
+  {
+    id: "IT",
+    title: "IT & Technology",
+    subtitle: "Software, Cloud, AI & Engineering",
+    icon: "💻"
+  },
+  {
+    id: "NON_IT",
+    title: "Non-IT & Corporate",
+    subtitle: "Finance, HR, Sales, Operations",
+    icon: "💼"
+  },
+  {
+    id: "JD",
+    title: "Direct Job Description Match",
+    subtitle: "Custom JD Requirements & Skill Gap",
+    icon: "📋"
+  }
+];
 
 export const DEFAULT_ROLES = {
   IT: [
@@ -49,9 +70,27 @@ function ResumeForm({
   onClearResult
 }) {
   const fileInputRef = useRef(null);
+  const dropdownRef = useRef(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showJdModal, setShowJdModal] = useState(false);
   const [tempJdText, setTempJdText] = useState(jobDescription || "");
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+    };
+  }, []);
+
+  const selectedDomainObj = DOMAIN_OPTIONS.find((opt) => opt.id === jobType);
 
   const activeDomain = jobType === "NON_IT" ? "NON_IT" : "IT";
   const rolesList =
@@ -130,21 +169,64 @@ function ResumeForm({
 
   return (
     <div className="form-card">
-      {/* 1. Target Industry / Domain Dropdown with placeholder & professional labels */}
+      {/* 1. Custom 100% Responsive Target Industry / Domain Dropdown */}
       <div className="form-group">
-        <label htmlFor="job-type-select">Target Industry / Domain</label>
-        <select
-          id="job-type-select"
-          value={jobType}
-          onChange={(e) => handleDomainChange(e.target.value)}
-          disabled={loading}
-          className={!jobType ? "select-placeholder" : ""}
-        >
-          <option value="">-- Select Your Screening Domain / Mode --</option>
-          <option value="IT">IT & Technology (Software, Cloud, AI & Engineering)</option>
-          <option value="NON_IT">Non-IT & Corporate (Finance, HR, Sales, Operations)</option>
-          <option value="JD">Direct Job Description Match (Custom JD Requirements)</option>
-        </select>
+        <label>Target Industry / Domain</label>
+        <div className="custom-dropdown-container" ref={dropdownRef}>
+          <button
+            type="button"
+            className={`custom-dropdown-trigger ${isDropdownOpen ? "open" : ""} ${!jobType ? "placeholder" : ""}`}
+            onClick={() => !loading && setIsDropdownOpen(!isDropdownOpen)}
+            disabled={loading}
+            aria-haspopup="listbox"
+            aria-expanded={isDropdownOpen}
+          >
+            <div className="dropdown-trigger-content">
+              <span className="dropdown-trigger-icon">
+                {selectedDomainObj ? selectedDomainObj.icon : "🌐"}
+              </span>
+              <div className="dropdown-trigger-text">
+                <span className="dropdown-trigger-title">
+                  {selectedDomainObj
+                    ? selectedDomainObj.title
+                    : "-- Select Your Screening Domain / Mode --"}
+                </span>
+                {selectedDomainObj && (
+                  <span className="dropdown-trigger-sub">
+                    {selectedDomainObj.subtitle}
+                  </span>
+                )}
+              </div>
+            </div>
+            <span className={`dropdown-chevron ${isDropdownOpen ? "rotate" : ""}`}>
+              ▾
+            </span>
+          </button>
+
+          {isDropdownOpen && (
+            <div className="custom-dropdown-menu" role="listbox">
+              {DOMAIN_OPTIONS.map((opt) => (
+                <div
+                  key={opt.id}
+                  className={`custom-dropdown-option ${jobType === opt.id ? "selected" : ""}`}
+                  onClick={() => {
+                    handleDomainChange(opt.id);
+                    setIsDropdownOpen(false);
+                  }}
+                  role="option"
+                  aria-selected={jobType === opt.id}
+                >
+                  <span className="option-icon">{opt.icon}</span>
+                  <div className="option-info">
+                    <span className="option-title">{opt.title}</span>
+                    <span className="option-sub">{opt.subtitle}</span>
+                  </div>
+                  {jobType === opt.id && <span className="option-check">✓</span>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 2. Sub-Row: ONLY shown AFTER a selection is made! */}
