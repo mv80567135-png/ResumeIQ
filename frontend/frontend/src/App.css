@@ -1103,3 +1103,459 @@ select:focus {
   padding: 4px 10px;
   border-radius: 8px;
 }
+
+
+/* ==========================================================================
+   Interactive Domain & Role Selector Styles
+   ========================================================================== */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e293b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.step-badge.optional {
+  background: #64748b;
+}
+
+.domain-toggle-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.domain-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.domain-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.domain-btn.active {
+  background: #eff6ff;
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+}
+
+.domain-icon {
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.domain-text strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.domain-text small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.role-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.selected-role-pill {
+  font-size: 0.82rem;
+  color: var(--primary);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.roles-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.role-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: left;
+}
+
+.role-chip:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+}
+
+.role-chip.selected {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+}
+
+.role-chip-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.role-chip-name {
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+   Optional Job Description Input
+   ========================================================================== */
+.jd-section {
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 14px 16px;
+  transition: border-color 0.2s;
+}
+
+.jd-section:focus-within {
+  border-color: var(--primary);
+  background: #ffffff;
+}
+
+.jd-toggle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jd-toggle-btn {
+  background: none;
+  border: 1px solid #94a3b8;
+  color: #334155;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.jd-toggle-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.jd-input-container {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jd-helper-text {
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
+}
+
+.jd-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  background: #ffffff;
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.5;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.jd-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.jd-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+}
+
+.jd-word-count {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.jd-clear-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.78rem;
+}
+
+.jd-clear-btn:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Candidate Greeting Banner
+   ========================================================================== */
+.candidate-greeting-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+  border: 1.5px solid #bfdbfe;
+  padding: 18px 22px;
+  border-radius: 14px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.greeting-avatar {
+  font-size: 38px;
+  line-height: 1;
+  background: #ffffff;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
+}
+
+.greeting-text-area {
+  flex: 1;
+  min-width: 240px;
+}
+
+.greeting-title {
+  font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.highlight-candidate-name {
+  color: #2563eb;
+  text-decoration: underline;
+  text-decoration-color: #93c5fd;
+  text-underline-offset: 4px;
+}
+
+.highlight-role-name {
+  color: #7c3aed;
+}
+
+.greeting-subtitle {
+  font-size: 0.85rem;
+  color: #475569;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+/* ==========================================================================
+   Job Description (JD) Match Card
+   ========================================================================== */
+.jd-results-card {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+.jd-results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 12px;
+}
+
+.jd-header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.jd-header-title h3 {
+  font-size: 1.1rem;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.jd-header-title p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.jd-icon {
+  font-size: 28px;
+}
+
+.jd-score-pill {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  color: #166534;
+  padding: 6px 14px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.jd-score-val {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.jd-score-txt {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.jd-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.jd-detail-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+
+.jd-detail-box.matched {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.jd-detail-box.missing {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.jd-detail-box h4 {
+  font-size: 0.86rem;
+  margin-bottom: 8px;
+}
+
+.jd-detail-box.matched h4 {
+  color: #166534;
+}
+
+.jd-detail-box.missing h4 {
+  color: #991b1b;
+}
+
+/* History Candidate & Role info */
+.cell-candidate {
+  display: flex;
+  flex-direction: column;
+}
+
+.cell-filename-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge-role {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #d8b4fe;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Mobile & Responsive Enhancements
+   ========================================================================== */
+@media (max-width: 768px) {
+  .domain-toggle-container {
+    grid-template-columns: 1fr;
+  }
+
+  .roles-chips-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .jd-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .candidate-greeting-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .candidate-greeting-banner .score-badge {
+    align-self: flex-start;
+  }
+}

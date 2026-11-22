@@ -8,14 +8,20 @@ class ResumeSerializer(serializers.ModelSerializer):
         model = Resume
         fields = [
             'id',
+            'candidate_name',
             'file_name',
             'job_type',
+            'role_name',
             'score',
             'eligibility_status',
             'matched_skills',
             'missing_skills',
             'category_breakdown',
             'ai_insights',
+            'job_description',
+            'jd_score',
+            'jd_matched_skills',
+            'jd_missing_skills',
             'created_at',
         ]
 
@@ -29,4 +35,10 @@ class SkillSerializer(serializers.ModelSerializer):
 class AIEngineStatsSerializer(serializers.ModelSerializer):
     class Meta:
         model = AIEngineStats
-        fields = ['total_resumes_analyzed', 'total_skills_known', 'auto_learned_skills_count', 'last_updated']
+        fields = [
+            'total_resumes_analyzed',
+            'total_skills_known',
+            'auto_learned_skills_count',
+            'total_jds_learned',
+            'last_updated'
+        ]

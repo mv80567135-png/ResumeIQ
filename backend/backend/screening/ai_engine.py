@@ -1,6 +1,6 @@
 import re
 from .models import Skill, AIEngineStats
-from .skills_data import INITIAL_SKILLS
+from .skills_data import INITIAL_SKILLS, JOB_ROLES
 
 STOP_WORDS = {
     "and", "the", "with", "for", "from", "using", "project", "developed", "experience",
@@ -10,6 +10,7 @@ STOP_WORDS = {
     "university", "college", "degree", "bachelor", "master", "course", "certified",
     "contact", "phone", "email", "address", "india", "date", "year", "name", "about"
 }
+
 
 def seed_skills_if_empty():
     """
@@ -35,13 +36,67 @@ def seed_skills_if_empty():
     stats.save()
 
 
+def extract_candidate_name(raw_text, file_name=""):
+    """
+    Intelligently extracts the candidate's full name from resume text or filename.
+    Handles explicit labels ('Name: Kishore Kumar'), capitalized header lines,
+    and falls back to sanitizing the filename (e.g. 'Muralitharan_Resume_.pdf' -> 'Muralitharan').
+    """
+    if raw_text:
+        # 1. Explicit label pattern
+        label_match = re.search(
+            r'(?:candidate\s+name|full\s+name|name)\s*[:\-]\s*([A-Za-z\s\.\']{2,40})',
+            raw_text,
+            re.IGNORECASE
+        )
+        if label_match:
+            candidate = " ".join(label_match.group(1).split())
+            if len(candidate) >= 2 and not any(kw in candidate.lower() for kw in ['resume', 'cv', 'curriculum', 'page', 'profile']):
+                return candidate.title()
+
+        # 2. Inspect top non-empty lines
+        lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
+        ignore_keywords = {
+            'resume', 'curriculum', 'vitae', 'cv', 'profile', 'summary', 'bio', 'biodata',
+            'contact', 'phone', 'email', 'address', 'page', 'portfolio', 'github', 'linkedin',
+            'experience', 'education', 'skills', 'objective', 'personal', 'projects', 'details',
+            'career', 'developer', 'engineer', 'analyst', 'manager'
+        }
+
+        for line in lines[:8]:
+            if '@' in line or 'http' in line or 'www.' in line or re.search(r'\d{5,}', line):
+                continue
+            cleaned = re.sub(r'[^a-zA-Z\s\.\']', '', line).strip()
+            words = cleaned.split()
+            if 1 <= len(words) <= 4:
+                lower_words = [w.lower() for w in words]
+                if any(kw in lower_words for kw in ignore_keywords):
+                    continue
+                if all(len(w) >= 2 for w in words) and 3 <= len(cleaned) <= 35:
+                    return " ".join(words).title()
+
+    # 3. Fallback to filename
+    if file_name:
+        base_name = re.sub(r'\.(pdf|docx|txt|doc)$', '', file_name, flags=re.IGNORECASE)
+        base_name = re.sub(r'[_+\-\.]', ' ', base_name)
+        parts = [
+            p for p in base_name.split()
+            if p.lower() not in ['resume', 'cv', 'final', 'updated', 'latest', 'v1', 'v2', 'v3', 'draft', 'doc', 'pdf', 'new']
+            and not p.isdigit()
+        ]
+        if parts:
+            return " ".join(parts).title()
+
+    return "Candidate"
+
+
 def discover_and_learn_new_skills(raw_text, domain="IT"):
     """
     Self-Learning AI Subsystem:
-    Scans candidate resume for newly emerging technical keywords and libraries.
-    Automatically indexes them into the database.
+    Scans text (resume or JD) for newly emerging technical keywords and libraries.
+    Automatically indexes them into the database so the AI grows smarter with every run.
     """
-    pattern = r'(?:skills|technologies|tech stack|tools|frameworks|libraries|competencies|proficient with|knowledge of)[:\s\-]+([^\n\r\.\;]{10,250})'
+    pattern = r'(?:skills|technologies|tech stack|tools|frameworks|libraries|competencies|proficient with|knowledge of|requirements)[:\s\-]+([^\n\r\.\;]{10,250})'
     matches = re.findall(pattern, raw_text, re.IGNORECASE)
 
     extracted_tokens = []
@@ -74,23 +129,48 @@ def discover_and_learn_new_skills(raw_text, domain="IT"):
     return newly_learned
 
 
-def evaluate_resume(raw_text, job_type="IT"):
+def get_role_definition(job_type, role_identifier=""):
     """
-    Calibrated multi-pillar software evaluation.
-    Properly penalizes missing software pillars so that candidates only get realistic,
-    earned scores (e.g. 45-65% for entry/junior, 65-80% for mid-level, 80%+ for senior fullstack).
+    Finds the matching role definition from JOB_ROLES by ID or name.
+    """
+    normalized_domain = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "NON_IT"
+    roles_list = JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"])
+
+    if role_identifier:
+        clean_target = str(role_identifier).strip().lower()
+        for r in roles_list:
+            if r["id"].lower() == clean_target or r["name"].lower() == clean_target:
+                return r
+
+    return roles_list[0]
+
+
+def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", file_name=""):
+    """
+    Multi-Dimensional Intelligent Candidate Evaluation:
+    1. Extracts candidate name for personalized greeting.
+    2. Dynamically trains AI with discovered skills from Resume and JD.
+    3. Evaluates against specific Job Role requirements (Primary & Secondary skills).
+    4. Evaluates optional Job Description match (JD skills vs Candidate skills).
+    5. Calculates nuanced, non-inflated score with realistic gap penalties.
     """
     seed_skills_if_empty()
 
     normalized_domain = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "NON_IT"
     text_lower = raw_text.lower()
 
-    # Step 1: Self-Learning Discovery
-    newly_discovered = discover_and_learn_new_skills(raw_text, domain=normalized_domain)
+    # Step 1: Extract candidate name
+    candidate_name = extract_candidate_name(raw_text, file_name=file_name)
 
-    # Step 2: Fetch all known skills in this domain
-    all_domain_skills = Skill.objects.filter(domain=normalized_domain)
+    # Step 2: Resolve role definition
+    role = get_role_definition(normalized_domain, role_name)
+    resolved_role_name = role["name"]
 
+    # Step 3: Self-learning discovery from Resume
+    newly_discovered_resume = discover_and_learn_new_skills(raw_text, domain=normalized_domain)
+
+    # Step 4: Fetch all known skills in domain and match against candidate resume
+    all_domain_skills = list(Skill.objects.filter(domain=normalized_domain))
     matched_skills = []
     category_breakdown = {}
 
@@ -107,199 +187,145 @@ def evaluate_resume(raw_text, job_type="IT"):
                 category_breakdown[cat] = []
             category_breakdown[cat].append(skill_name)
 
-    # Step 3: Calibrated Scoring
+    # Step 5: Evaluate against selected Job Role
+    role_primary = [s.lower() for s in role.get("primary_skills", [])]
+    role_secondary = [s.lower() for s in role.get("secondary_skills", [])]
+
+    role_primary_matched = [s for s in role_primary if s in matched_skills]
+    role_secondary_matched = [s for s in role_secondary if s in matched_skills]
+
+    role_primary_missing = [s for s in role_primary if s not in matched_skills]
+    role_secondary_missing = [s for s in role_secondary if s not in matched_skills]
+
+    # Calculate Role Benchmark Score
     if normalized_domain == "IT":
-        # Define the 5 Software Pillars and key skills
-        pillar_definitions = {
-            "Languages": {
-                "max": 20,
-                "skills": {'python', 'java', 'javascript', 'typescript', 'c++', 'c#', 'c', 'go', 'golang', 'rust', 'php', 'ruby', 'kotlin', 'swift', 'dart', 'scala'}
-            },
-            "Frameworks": {
-                "max": 25,
-                "skills": {'django', 'fastapi', 'flask', 'react', 'react.js', 'angular', 'vue.js', 'next.js', 'node.js', 'express.js', 'spring boot', 'spring', 'asp.net', '.net', 'laravel', 'flutter', 'react native'}
-            },
-            "Databases": {
-                "max": 20,
-                "skills": {'sql', 'mysql', 'postgresql', 'mongodb', 'redis', 'sqlite', 'oracle', 'cassandra', 'dynamodb', 'elasticsearch'}
-            },
-            "Cloud & DevOps": {
-                "max": 20,
-                "skills": {'aws', 'amazon web services', 'azure', 'gcp', 'google cloud', 'docker', 'kubernetes', 'ci/cd', 'jenkins', 'github actions', 'linux', 'terraform', 'git', 'github', 'gitlab'}
-            },
-            "Architecture & CS": {
-                "max": 15,
-                "skills": {'rest api', 'microservices', 'graphql', 'system design', 'data structures', 'algorithms', 'unit testing', 'oop', 'object-oriented programming', 'kafka', 'websockets', 'agile', 'scrum'}
-            }
-        }
+        # Primary skills (60 max): need at least 65% of primary skills for full primary score
+        primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.65, 1)
+        primary_pts = min(primary_ratio * 60.0, 60.0)
 
-        # Calculate score per pillar
-        earned_scores = {}
-        missing_pillars = []
-        missing_critical_skills = []
+        # Secondary skills (25 max)
+        sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
+        sec_pts = min(sec_ratio * 25.0, 25.0)
 
-        # 1. Languages (Max 20)
-        found_langs = [s for s in matched_skills if s in pillar_definitions["Languages"]["skills"]]
-        if len(found_langs) >= 3:
-            earned_scores["Languages"] = 20
-        elif len(found_langs) == 2:
-            earned_scores["Languages"] = 16
-        elif len(found_langs) == 1:
-            earned_scores["Languages"] = 10
-        else:
-            earned_scores["Languages"] = 0
-            missing_pillars.append("Programming Languages")
-            missing_critical_skills.extend(["python", "java", "javascript"])
+        # Software fundamentals & tool hygiene (15 max)
+        fundamentals = ['git', 'github', 'docker', 'unit testing', 'sql', 'rest api', 'linux']
+        found_fund = sum(1 for f in fundamentals if f in matched_skills)
+        fund_pts = min(found_fund * 3.0, 15.0)
 
-        # 2. Frameworks (Max 25)
-        found_fws = [s for s in matched_skills if s in pillar_definitions["Frameworks"]["skills"]]
-        if len(found_fws) >= 3:
-            earned_scores["Frameworks"] = 25
-        elif len(found_fws) == 2:
-            earned_scores["Frameworks"] = 19
-        elif len(found_fws) == 1:
-            earned_scores["Frameworks"] = 12
-        else:
-            earned_scores["Frameworks"] = 0
-            missing_pillars.append("Web/Backend Frameworks")
-            missing_critical_skills.extend(["react", "django", "node.js"])
-
-        # 3. Databases (Max 20)
-        found_dbs = [s for s in matched_skills if s in pillar_definitions["Databases"]["skills"]]
-        # Bonus if both Relational (SQL/PostgreSQL/MySQL) and NoSQL/Cache (MongoDB/Redis) are present
-        has_sql = any(s in found_dbs for s in ['sql', 'mysql', 'postgresql', 'sqlite', 'oracle'])
-        has_nosql = any(s in found_dbs for s in ['mongodb', 'redis', 'cassandra', 'dynamodb'])
-
-        if has_sql and has_nosql:
-            earned_scores["Databases"] = min(15 + (len(found_dbs) * 2), 20)
-        elif len(found_dbs) >= 2:
-            earned_scores["Databases"] = 14
-        elif len(found_dbs) == 1:
-            earned_scores["Databases"] = 9
-        else:
-            earned_scores["Databases"] = 0
-            missing_pillars.append("Databases")
-            missing_critical_skills.extend(["postgresql", "mongodb", "redis"])
-
-        # 4. Cloud & DevOps (Max 20)
-        found_devops = [s for s in matched_skills if s in pillar_definitions["Cloud & DevOps"]["skills"]]
-        has_cloud = any(s in found_devops for s in ['aws', 'amazon web services', 'azure', 'gcp', 'google cloud'])
-        has_containers = any(s in found_devops for s in ['docker', 'kubernetes'])
-        has_git = any(s in found_devops for s in ['git', 'github', 'gitlab'])
-
-        devops_pts = 0
-        if has_git:
-            devops_pts += 5
-        if has_containers:
-            devops_pts += 8
-        if has_cloud:
-            devops_pts += 7
-        if any(s in found_devops for s in ['ci/cd', 'jenkins', 'github actions', 'linux', 'terraform']):
-            devops_pts = min(devops_pts + 3, 20)
-
-        earned_scores["Cloud & DevOps"] = min(devops_pts, 20)
-        if not has_containers:
-            missing_critical_skills.append("docker")
-        if not has_cloud:
-            missing_critical_skills.append("aws")
-        if devops_pts == 0:
-            missing_pillars.append("Cloud & DevOps")
-
-        # 5. Architecture, Testing & Core CS (Max 15)
-        found_arch = [s for s in matched_skills if s in pillar_definitions["Architecture & CS"]["skills"]]
-        arch_pts = 0
-        if any(s in found_arch for s in ['rest api', 'microservices', 'graphql']):
-            arch_pts += 6
-        if any(s in found_arch for s in ['unit testing', 'tdd']):
-            arch_pts += 5
-        if any(s in found_arch for s in ['system design', 'data structures', 'algorithms']):
-            arch_pts += 4
-        if any(s in found_arch for s in ['kafka', 'websockets', 'agile', 'scrum', 'oop', 'object-oriented programming']):
-            arch_pts = min(arch_pts + 3, 15)
-
-        earned_scores["Architecture & CS"] = min(arch_pts, 15)
-        if not any(s in found_arch for s in ['unit testing', 'tdd']):
-            missing_critical_skills.append("unit testing")
-        if not any(s in found_arch for s in ['system design', 'microservices']):
-            missing_critical_skills.append("system design")
-        if arch_pts == 0:
-            missing_pillars.append("Architecture & Testing")
-
-        # Total Score is the exact sum of all 5 pillars
-        raw_total = sum(earned_scores.values())
-        total_score = round(max(0.0, min(float(raw_total), 100.0)), 1)
-
-        # Realistic Deductions & Explanations
-        missing_skills_display = [s for s in missing_critical_skills if s not in matched_skills]
-
-        # Eligibility Verdict & Intelligent AI Recruiter Insights
-        if total_score >= 80:
-            eligibility_status = "Highly Eligible (Production Ready)"
-            insights = (
-                f"Outstanding software engineering profile ({total_score}% match). Verified competencies across "
-                f"languages, frameworks, databases, and modern cloud deployment. Production-ready for mid-to-senior roles."
-            )
-        elif total_score >= 60:
-            eligibility_status = "Eligible for Software Roles"
-            penalties = []
-            if not has_containers:
-                penalties.append("Docker/Containerization")
-            if not has_cloud:
-                penalties.append("AWS/Cloud Infrastructure")
-            if not any(s in found_arch for s in ['unit testing']):
-                penalties.append("Automated Testing")
-
-            penalty_note = f" Missing {', '.join(penalties[:2])} reduced the overall score." if penalties else ""
-            insights = (
-                f"Good foundational software background ({total_score}% match). Eligible for Junior to Mid-level Developer positions.{penalty_note}"
-            )
-        elif total_score >= 35:
-            eligibility_status = "Partially Eligible (Needs Upskilling)"
-            missing_str = ", ".join(missing_pillars[:2]) if missing_pillars else "Cloud and Automated Testing"
-            insights = (
-                f"Candidate exhibits basic technical skills ({total_score}% match), but lacks key industry competencies. "
-                f"Missing critical pillars: {missing_str}. Substantial upskilling needed before corporate interviews."
-            )
-        else:
-            eligibility_status = "Not Eligible for Core IT Roles"
-            insights = (
-                f"Low technical readiness ({total_score}% match). Insufficient software development skills found. "
-                f"Candidate must master a primary language (Python/Java), a framework (Django/React), and databases to qualify."
-            )
-
+        role_benchmark_score = round(min(primary_pts + sec_pts + fund_pts, 100.0), 1)
     else:
-        # Non-IT Domain Evaluation
-        total_non_it = all_domain_skills.count()
-        match_count = len(matched_skills)
-        total_score = round(min((match_count / max(total_non_it * 0.35, 1)) * 100.0, 100.0), 1)
-        missing_skills_display = [s.name for s in all_domain_skills if s.name not in matched_skills and s.weight >= 1.1][:10]
+        # Non-IT role benchmark
+        primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.6, 1)
+        primary_pts = min(primary_ratio * 70.0, 70.0)
 
-        if total_score >= 70:
-            eligibility_status = "Highly Eligible (Domain Specialist)"
-            insights = f"Candidate displays strong operational experience with {match_count} verified domain skills."
-        elif total_score >= 45:
-            eligibility_status = "Eligible for Corporate Roles"
-            insights = f"Candidate matches standard operational requirements with {match_count} verified domain competencies."
+        sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
+        sec_pts = min(sec_ratio * 30.0, 30.0)
+
+        role_benchmark_score = round(min(primary_pts + sec_pts, 100.0), 1)
+
+    # Step 6: Process Optional Job Description (JD)
+    jd_score = None
+    jd_matched_skills = []
+    jd_missing_skills = []
+    newly_discovered_jd = []
+
+    has_jd = bool(job_description and len(job_description.strip()) >= 20)
+
+    if has_jd:
+        jd_text_lower = job_description.lower()
+        # Learn from Job Description
+        newly_discovered_jd = discover_and_learn_new_skills(job_description, domain=normalized_domain)
+
+        # Identify required skills in the JD
+        jd_required_skills = []
+        for skill_obj in Skill.objects.filter(domain=normalized_domain):
+            s_name = skill_obj.name.lower()
+            regex_pat = rf"(?<![a-zA-Z0-9_]){re.escape(s_name)}(?![a-zA-Z0-9_])"
+            if re.search(regex_pat, jd_text_lower):
+                if s_name not in jd_required_skills:
+                    jd_required_skills.append(s_name)
+
+        if jd_required_skills:
+            jd_matched_skills = [s for s in jd_required_skills if s in matched_skills]
+            jd_missing_skills = [s for s in jd_required_skills if s not in matched_skills]
+            jd_score = round((len(jd_matched_skills) / len(jd_required_skills)) * 100.0, 1)
+            # Weighted Composite: 60% JD alignment + 40% Role benchmark
+            final_score = round((0.60 * jd_score) + (0.40 * role_benchmark_score), 1)
         else:
-            eligibility_status = "Requires Skill Enhancement"
-            insights = "Limited domain-specific certifications or competencies found. Further skill development advised."
+            # JD had no recognized skill keywords, rely on role benchmark
+            jd_score = role_benchmark_score
+            final_score = role_benchmark_score
+    else:
+        final_score = role_benchmark_score
 
-    # Update AI stats
+    final_score = max(0.0, min(100.0, final_score))
+
+    # Compile missing skills for UI display (prioritizing role primary & JD missing)
+    combined_missing = []
+    if has_jd and jd_missing_skills:
+        combined_missing.extend(jd_missing_skills[:6])
+    for s in role_primary_missing:
+        if s not in combined_missing:
+            combined_missing.append(s)
+    for s in role_secondary_missing:
+        if s not in combined_missing and len(combined_missing) < 10:
+            combined_missing.append(s)
+
+    # Eligibility Status & Detailed Recruiter AI Insights
+    if final_score >= 80:
+        eligibility_status = f"Highly Eligible ({resolved_role_name})"
+        insights = (
+            f"Hiii {candidate_name}! Your profile shows outstanding readiness for the {resolved_role_name} role "
+            f"with a {final_score}% match score. Verified core competencies across primary role skills."
+        )
+    elif final_score >= 60:
+        eligibility_status = f"Eligible for {resolved_role_name}"
+        gap_note = f" Upskilling in {', '.join(combined_missing[:2])} will elevate your ranking." if combined_missing else ""
+        insights = (
+            f"Hiii {candidate_name}! Good foundational match ({final_score}%) for {resolved_role_name}.{gap_note}"
+        )
+    elif final_score >= 40:
+        eligibility_status = "Partially Eligible (Needs Upskilling)"
+        missing_preview = ", ".join(combined_missing[:3]) if combined_missing else "critical technologies"
+        insights = (
+            f"Hiii {candidate_name}! Your resume achieves a {final_score}% match for {resolved_role_name}. "
+            f"To meet industry benchmarks, focus on acquiring: {missing_preview}."
+        )
+    else:
+        eligibility_status = f"Not Eligible for {resolved_role_name}"
+        insights = (
+            f"Hiii {candidate_name}! Limited alignment ({final_score}%) for the {resolved_role_name} position. "
+            f"Candidate profile currently lacks required core skills."
+        )
+
+    if has_jd and jd_score is not None:
+        insights += f" [Job Description Alignment: {jd_score}% (Matched {len(jd_matched_skills)}/{len(jd_matched_skills) + len(jd_missing_skills)} required skills)]."
+
+    # Update AI Engine Stats
     stats, _ = AIEngineStats.objects.get_or_create(id=1)
     stats.total_resumes_analyzed += 1
+    if has_jd:
+        stats.total_jds_learned += 1
     stats.total_skills_known = Skill.objects.count()
     stats.auto_learned_skills_count = Skill.objects.filter(is_ai_learned=True).count()
     stats.save()
 
     return {
-        "score": total_score,
+        "candidate_name": candidate_name,
+        "role_name": resolved_role_name,
+        "score": final_score,
         "eligibility_status": eligibility_status,
         "matched_skills": matched_skills,
-        "missing_skills": missing_skills_display[:10],
+        "missing_skills": combined_missing[:12],
         "category_breakdown": category_breakdown,
         "ai_insights": insights,
-        "newly_discovered_skills": newly_discovered,
+        "job_description": job_description if has_jd else "",
+        "jd_score": jd_score,
+        "jd_matched_skills": jd_matched_skills,
+        "jd_missing_skills": jd_missing_skills,
+        "newly_discovered_skills": list(set(newly_discovered_resume + newly_discovered_jd)),
         "total_skills_known": stats.total_skills_known,
         "ai_learned_count": stats.auto_learned_skills_count,
-        "total_resumes_trained": stats.total_resumes_analyzed
+        "total_resumes_trained": stats.total_resumes_analyzed,
+        "total_jds_learned": stats.total_jds_learned
     }

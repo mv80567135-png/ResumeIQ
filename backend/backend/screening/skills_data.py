@@ -3,6 +3,132 @@ Seed catalog of comprehensive IT and Non-IT skills organized by domain and categ
 Used to bootstrap the database and power the AI learning & screening engine.
 """
 
+JOB_ROLES = {
+    "IT": [
+        {
+            "id": "full-stack",
+            "name": "Full Stack Developer",
+            "primary_skills": ["javascript", "react", "node.js", "python", "django", "sql", "postgresql", "rest api", "html", "css", "git"],
+            "secondary_skills": ["docker", "typescript", "mongodb", "aws", "tailwind css", "unit testing", "ci/cd", "microservices"],
+            "description": "Designs and builds end-to-end web applications covering responsive frontend UI, scalable backend services, and databases."
+        },
+        {
+            "id": "backend",
+            "name": "Backend Developer",
+            "primary_skills": ["python", "java", "node.js", "django", "fastapi", "spring boot", "sql", "postgresql", "rest api", "docker"],
+            "secondary_skills": ["redis", "microservices", "mongodb", "aws", "linux", "system design", "kafka", "ci/cd", "unit testing"],
+            "description": "Architects high-performance server-side APIs, database schemas, and microservice infrastructure."
+        },
+        {
+            "id": "frontend",
+            "name": "Frontend Developer",
+            "primary_skills": ["javascript", "typescript", "react", "html", "css", "tailwind css", "redux", "next.js", "git"],
+            "secondary_skills": ["vue.js", "angular", "bootstrap", "rest api", "unit testing", "figma"],
+            "description": "Crafts responsive, accessible, interactive web interfaces and seamless client-side user experiences."
+        },
+        {
+            "id": "data-science",
+            "name": "Data Scientist / ML Engineer",
+            "primary_skills": ["python", "machine learning", "deep learning", "pandas", "numpy", "scikit-learn", "sql", "pytorch", "tensorflow"],
+            "secondary_skills": ["nlp", "computer vision", "artificial intelligence", "data analysis", "docker", "aws", "tableau", "power bi"],
+            "description": "Develops predictive models, neural networks, machine learning algorithms, and deep data analysis pipelines."
+        },
+        {
+            "id": "devops",
+            "name": "DevOps / Cloud Engineer",
+            "primary_skills": ["docker", "kubernetes", "aws", "linux", "ci/cd", "terraform", "git", "bash", "jenkins"],
+            "secondary_skills": ["azure", "gcp", "ansible", "shell scripting", "python", "github actions", "microservices"],
+            "description": "Automates CI/CD pipelines, container orchestration, cloud infrastructure, and site reliability."
+        },
+        {
+            "id": "data-analyst",
+            "name": "Data Analyst",
+            "primary_skills": ["sql", "excel", "advanced excel", "data analysis", "power bi", "tableau", "python", "pandas"],
+            "secondary_skills": ["statistics", "r", "mysql", "postgresql", "communication", "problem solving"],
+            "description": "Extracts insights from business datasets, builds dashboards, and drives data-informed decisions."
+        },
+        {
+            "id": "qa-tester",
+            "name": "QA / Automation Tester",
+            "primary_skills": ["selenium", "unit testing", "automation testing", "python", "java", "jira", "git", "rest api"],
+            "secondary_skills": ["cypress", "postman", "agile", "scrum", "ci/cd", "sql"],
+            "description": "Verifies software quality through automated test scripts, regression testing, and bug tracking."
+        },
+        {
+            "id": "cybersecurity",
+            "name": "Cybersecurity Analyst",
+            "primary_skills": ["network security", "cybersecurity", "linux", "penetration testing", "firewalls", "python", "bash"],
+            "secondary_skills": ["vulnerability assessment", "incident response", "siem", "cryptography", "cloud security", "aws"],
+            "description": "Protects networks, applications, and cloud environments against vulnerabilities and security breaches."
+        },
+        {
+            "id": "mobile-dev",
+            "name": "Mobile App Developer",
+            "primary_skills": ["flutter", "react native", "swift", "kotlin", "dart", "mobile development", "git", "rest api"],
+            "secondary_skills": ["android", "ios", "firebase", "typescript", "unit testing", "sqlite"],
+            "description": "Builds performant cross-platform or native mobile applications for iOS and Android devices."
+        },
+        {
+            "id": "software-engineer",
+            "name": "Software Engineer (General)",
+            "primary_skills": ["python", "java", "javascript", "c++", "data structures", "algorithms", "oop", "sql", "git"],
+            "secondary_skills": ["system design", "rest api", "docker", "agile", "unit testing", "linux"],
+            "description": "Applies fundamental computer science, data structures, and algorithms to build scalable software systems."
+        }
+    ],
+    "NON_IT": [
+        {
+            "id": "accountant",
+            "name": "Accountant / Financial Analyst",
+            "primary_skills": ["accounting", "financial modeling", "tally", "excel", "advanced excel", "auditing", "finance"],
+            "secondary_skills": ["taxation", "budgeting", "financial reporting", "payroll", "communication"],
+            "description": "Manages financial records, budgets, general ledgers, tax filings, and strategic financial planning."
+        },
+        {
+            "id": "digital-marketing",
+            "name": "Digital Marketing Specialist",
+            "primary_skills": ["digital marketing", "seo", "social media marketing", "google analytics", "content marketing", "lead generation"],
+            "secondary_skills": ["sem", "email marketing", "crm", "copywriting", "communication"],
+            "description": "Executes inbound growth strategies, SEO optimization, social campaigns, and performance marketing."
+        },
+        {
+            "id": "hr-executive",
+            "name": "Human Resources (HR) Executive",
+            "primary_skills": ["human resources", "recruitment", "talent acquisition", "payroll", "employee relations", "communication"],
+            "secondary_skills": ["hris", "onboarding", "performance management", "leadership", "problem solving"],
+            "description": "Coordinates full-cycle recruitment, talent management, employee engagement, and HR compliance."
+        },
+        {
+            "id": "sales-bd",
+            "name": "Sales & Business Development",
+            "primary_skills": ["sales", "lead generation", "crm", "business development", "negotiation", "communication"],
+            "secondary_skills": ["client relationship", "market research", "presentation", "cold calling", "leadership"],
+            "description": "Drives revenue acquisition, builds client relationships, manages sales pipelines, and closes deals."
+        },
+        {
+            "id": "operations",
+            "name": "Operations / Supply Chain Manager",
+            "primary_skills": ["operations", "supply chain", "project management", "inventory management", "process improvement", "excel"],
+            "secondary_skills": ["logistics", "vendor management", "problem solving", "leadership", "budgeting"],
+            "description": "Optimizes supply chain workflows, operational bottlenecks, vendor partnerships, and logistics delivery."
+        },
+        {
+            "id": "customer-support",
+            "name": "Customer Support Specialist",
+            "primary_skills": ["customer support", "client communication", "problem solving", "crm", "active listening", "troubleshooting"],
+            "secondary_skills": ["zendesk", "conflict resolution", "email communication", "ms office"],
+            "description": "Delivers empathetic and fast query resolution, client retention, and technical customer service."
+        },
+        {
+            "id": "business-analyst",
+            "name": "Business Analyst (Non-IT)",
+            "primary_skills": ["business analysis", "excel", "advanced excel", "data analysis", "process modeling", "stakeholder management"],
+            "secondary_skills": ["powerpoint", "project management", "requirements gathering", "communication", "problem solving"],
+            "description": "Analyzes business requirements, organizational workflows, and bridges business needs with operational execution."
+        }
+    ]
+}
+
 INITIAL_SKILLS = [
     # ------------------ IT: PROGRAMMING LANGUAGES ------------------
     {"name": "python", "category": "Programming Languages", "domain": "IT", "weight": 1.2},
@@ -96,7 +222,15 @@ INITIAL_SKILLS = [
     {"name": "power bi", "category": "AI & Data Science", "domain": "IT", "weight": 0.9},
     {"name": "tableau", "category": "AI & Data Science", "domain": "IT", "weight": 0.9},
 
-    # ------------------ IT: ARCHITECTURE & CORE CS ------------------
+    # ------------------ IT: QA, SECURITY & ARCHITECTURE ------------------
+    {"name": "selenium", "category": "QA & Testing", "domain": "IT", "weight": 1.1},
+    {"name": "cypress", "category": "QA & Testing", "domain": "IT", "weight": 1.0},
+    {"name": "automation testing", "category": "QA & Testing", "domain": "IT", "weight": 1.1},
+    {"name": "postman", "category": "QA & Testing", "domain": "IT", "weight": 1.0},
+    {"name": "network security", "category": "Cybersecurity", "domain": "IT", "weight": 1.2},
+    {"name": "cybersecurity", "category": "Cybersecurity", "domain": "IT", "weight": 1.2},
+    {"name": "penetration testing", "category": "Cybersecurity", "domain": "IT", "weight": 1.1},
+    {"name": "firewalls", "category": "Cybersecurity", "domain": "IT", "weight": 1.0},
     {"name": "rest api", "category": "Core CS & Architecture", "domain": "IT", "weight": 1.1},
     {"name": "graphql", "category": "Core CS & Architecture", "domain": "IT", "weight": 0.9},
     {"name": "microservices", "category": "Core CS & Architecture", "domain": "IT", "weight": 1.1},
@@ -118,6 +252,7 @@ INITIAL_SKILLS = [
     {"name": "tally", "category": "Finance & Accounting", "domain": "NON_IT", "weight": 1.1},
     {"name": "auditing", "category": "Finance & Accounting", "domain": "NON_IT", "weight": 1.1},
     {"name": "finance", "category": "Finance & Accounting", "domain": "NON_IT", "weight": 1.1},
+    {"name": "taxation", "category": "Finance & Accounting", "domain": "NON_IT", "weight": 1.0},
     {"name": "excel", "category": "Office & Productivity", "domain": "NON_IT", "weight": 1.2},
     {"name": "advanced excel", "category": "Office & Productivity", "domain": "NON_IT", "weight": 1.2},
     {"name": "powerpoint", "category": "Office & Productivity", "domain": "NON_IT", "weight": 0.9},
@@ -125,17 +260,24 @@ INITIAL_SKILLS = [
     {"name": "digital marketing", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.2},
     {"name": "seo", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
     {"name": "social media marketing", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
+    {"name": "content marketing", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
+    {"name": "google analytics", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
     {"name": "sales", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.1},
     {"name": "lead generation", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
+    {"name": "business development", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.1},
+    {"name": "negotiation", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
     {"name": "crm", "category": "Marketing & Sales", "domain": "NON_IT", "weight": 1.0},
     {"name": "human resources", "category": "HR & Management", "domain": "NON_IT", "weight": 1.1},
     {"name": "recruitment", "category": "HR & Management", "domain": "NON_IT", "weight": 1.0},
+    {"name": "talent acquisition", "category": "HR & Management", "domain": "NON_IT", "weight": 1.1},
     {"name": "payroll", "category": "HR & Management", "domain": "NON_IT", "weight": 1.0},
     {"name": "supply chain", "category": "Operations & Logistics", "domain": "NON_IT", "weight": 1.0},
     {"name": "operations", "category": "Operations & Logistics", "domain": "NON_IT", "weight": 1.0},
+    {"name": "inventory management", "category": "Operations & Logistics", "domain": "NON_IT", "weight": 1.0},
     {"name": "communication", "category": "Core Professional Skills", "domain": "NON_IT", "weight": 1.1},
     {"name": "leadership", "category": "Core Professional Skills", "domain": "NON_IT", "weight": 1.0},
     {"name": "project management", "category": "Core Professional Skills", "domain": "NON_IT", "weight": 1.1},
     {"name": "problem solving", "category": "Core Professional Skills", "domain": "NON_IT", "weight": 1.0},
-    {"name": "customer support", "category": "Core Professional Skills", "domain": "NON_IT", "weight": 0.9},
+    {"name": "customer support", "category": "Core Professional Skills", "domain": "NON_IT", "weight": 1.0},
+    {"name": "business analysis", "category": "Business Analysis", "domain": "NON_IT", "weight": 1.1},
 ]

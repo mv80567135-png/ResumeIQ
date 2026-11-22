@@ -20,14 +20,20 @@ class Skill(models.Model):
 
 
 class Resume(models.Model):
+    candidate_name = models.CharField(max_length=150, blank=True, default='Candidate')
     file_name = models.CharField(max_length=255, blank=True, default='')
     job_type = models.CharField(max_length=50, default='IT')
+    role_name = models.CharField(max_length=100, blank=True, default='Software Engineer')
     score = models.FloatField(default=0.0)
     eligibility_status = models.CharField(max_length=100, default='Eligible')
     matched_skills = models.JSONField(default=list, blank=True)
     missing_skills = models.JSONField(default=list, blank=True)
     category_breakdown = models.JSONField(default=dict, blank=True)
     ai_insights = models.TextField(blank=True, default='')
+    job_description = models.TextField(blank=True, default='')
+    jd_score = models.FloatField(null=True, blank=True)
+    jd_matched_skills = models.JSONField(default=list, blank=True)
+    jd_missing_skills = models.JSONField(default=list, blank=True)
     content = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -35,13 +41,14 @@ class Resume(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"{self.file_name or 'Resume'} ({self.job_type}) - {self.score}% [{self.eligibility_status}]"
+        return f"{self.candidate_name} - {self.role_name} ({self.score}%) [{self.eligibility_status}]"
 
 
 class AIEngineStats(models.Model):
     total_resumes_analyzed = models.IntegerField(default=0)
     total_skills_known = models.IntegerField(default=0)
     auto_learned_skills_count = models.IntegerField(default=0)
+    total_jds_learned = models.IntegerField(default=0)
     last_updated = models.DateTimeField(auto_now=True)
 
     def __str__(self):

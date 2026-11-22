@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "./App.css";
-import ResumeForm from "./components/ResumeForm";
+import ResumeForm, { DEFAULT_ROLES } from "./components/ResumeForm";
 import Result from "./components/Result";
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || (
@@ -12,6 +12,9 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || (
 function App() {
   const [file, setFile] = useState(null);
   const [jobType, setJobType] = useState("IT");
+  const [roleName, setRoleName] = useState("Full Stack Developer");
+  const [jobDescription, setJobDescription] = useState("");
+  const [availableRoles, setAvailableRoles] = useState(DEFAULT_ROLES);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -21,7 +24,8 @@ function App() {
   const [aiStats, setAiStats] = useState({
     total_skills_known: 100,
     auto_learned_skills_count: 0,
-    total_resumes_analyzed: 0
+    total_resumes_analyzed: 0,
+    total_jds_learned: 0
   });
 
   const fetchAIStats = async () => {
@@ -33,6 +37,20 @@ function App() {
       }
     } catch (err) {
       console.warn("Could not fetch AI stats:", err);
+    }
+  };
+
+  const fetchRoles = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/roles/`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.IT) {
+          setAvailableRoles(data);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch roles from backend, using defaults:", err);
     }
   };
 
@@ -49,6 +67,7 @@ function App() {
   };
 
   useEffect(() => {
+    fetchRoles();
     fetchHistory();
     fetchAIStats();
   }, []);
@@ -72,6 +91,10 @@ function App() {
       const formData = new FormData();
       formData.append("resume", file);
       formData.append("job_type", jobType);
+      formData.append("role_name", roleName);
+      if (jobDescription && jobDescription.trim().length > 0) {
+        formData.append("job_description", jobDescription.trim());
+      }
 
       const response = await fetch(`${API_BASE_URL}/screen/`, {
         method: "POST",
@@ -132,7 +155,7 @@ function App() {
 
         <div className="header-actions">
           {/* Real-time AI Self-Learning Engine Badge */}
-          <div className="ai-status-pill" title="AI actively learns and indexes new technical skills from uploaded resumes">
+          <div className="ai-status-pill" title="AI actively learns and indexes new technical skills from uploaded resumes and JDs">
             <span className="pulse-dot"></span>
             <span className="ai-pill-text">
               🧠 AI Active: <strong>{aiStats.total_skills_known}+</strong> Skills ({aiStats.auto_learned_skills_count} Learned)
@@ -148,6 +171,7 @@ function App() {
         </div>
       </header>
 
+      {/* Main Content Area */}
       <main className="main-content">
         {error && (
           <div className="alert-error">
@@ -163,22 +187,34 @@ function App() {
           file={file}
           setFile={(f) => {
             setFile(f);
-            setResult(null); // Clear previous result whenever a new file is chosen
+            setResult(null);
             if (error) setError(null);
           }}
           jobType={jobType}
           setJobType={(jt) => {
             setJobType(jt);
-            setResult(null); // Clear result if industry domain changes
+            setResult(null);
           }}
+          roleName={roleName}
+          setRoleName={(r) => {
+            setRoleName(r);
+            setResult(null);
+          }}
+          jobDescription={jobDescription}
+          setJobDescription={(jd) => {
+            setJobDescription(jd);
+            setResult(null);
+          }}
+          availableRoles={availableRoles}
           onSubmit={handleAnalyzeResume}
           loading={loading}
           onClearResult={handleClearResult}
         />
 
-        {/* Only show result when BOTH a resume file is selected AND an analysis result exists */}
+        {/* Results Component */}
         {file && result && <Result result={result} />}
 
+        {/* History Drawer / Modal */}
         {showHistory && (
           <div className="history-card">
             <div className="history-header">
@@ -200,18 +236,25 @@ function App() {
                 <table className="history-table">
                   <thead>
                     <tr>
-                      <th>File Name</th>
+                      <th>Candidate</th>
+                      <th>Target Role</th>
                       <th>Track</th>
                       <th>Score</th>
                       <th>Eligibility Verdict</th>
-                      <th>Date & Time</th>
+                      <th>Date</th>
                       <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {history.map((item) => (
                       <tr key={item.id}>
-                        <td className="cell-filename">{item.file_name || "Resume"}</td>
+                        <td className="cell-candidate">
+                          <strong>{item.candidate_name || "Candidate"}</strong>
+                          <small className="cell-filename-sub">{item.file_name || "Resume"}</small>
+                        </td>
+                        <td className="cell-role">
+                          <span className="badge-role">{item.role_name || "Software"}</span>
+                        </td>
                         <td>
                           <span className="badge-domain">{item.job_type}</span>
                         </td>
@@ -240,9 +283,10 @@ function App() {
                           <button
                             className="view-btn"
                             onClick={() => {
-                              // Load the historical record and attach virtual file info
                               setFile({ name: item.file_name || "Resume.pdf", size: 0 });
                               setJobType(item.job_type === "Non-IT" ? "NON_IT" : "IT");
+                              if (item.role_name) setRoleName(item.role_name);
+                              if (item.job_description) setJobDescription(item.job_description);
                               setResult(item);
                               window.scrollTo({ top: 0, behavior: "smooth" });
                             }}
