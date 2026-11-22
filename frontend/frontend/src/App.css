@@ -1106,61 +1106,333 @@ select:focus {
 
 
 /* ==========================================================================
-   Clean Dropdown & Role Selector Styles
+   Clean Domain Sub-Row: Role Button & JD Button
    ========================================================================== */
-.role-selection-group {
-  margin-top: 4px;
-}
-
-.role-label-row {
+.form-options-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 2px;
-}
-
-.current-role-badge {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--primary);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  padding: 2px 10px;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border-color);
+  padding: 12px 16px;
   border-radius: 12px;
 }
 
-.role-quick-chips {
+.option-item {
   display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
 }
 
-.quick-chip {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  padding: 5px 12px;
-  border-radius: 16px;
-  font-size: 0.8rem;
+.option-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.role-selector-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-color);
+  color: #1e293b;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
-  line-height: 1.2;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.quick-chip:hover {
-  background: #e2e8f0;
+.role-selector-btn:hover {
+  border-color: var(--primary);
+  background: #eff6ff;
+  color: var(--primary);
+}
+
+.role-btn-change {
+  font-size: 0.76rem;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.jd-open-popup-btn {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #334155;
+  padding: 7px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.jd-open-popup-btn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
   color: #0f172a;
 }
 
-.quick-chip.active {
-  background: var(--primary);
-  color: #ffffff;
-  border-color: var(--primary-hover);
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+.jd-applied-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.jd-applied-badge {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  color: #166534;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.jd-applied-badge:hover {
+  background: #dcfce7;
+}
+
+.jd-quick-clear-btn {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.jd-quick-clear-btn:hover {
+  background: #fecaca;
+}
+
+/* ==========================================================================
+   Popup Modals (Role Selection & Job Description)
+   ========================================================================== */
+.modal-box.modal-role-picker {
+  max-width: 680px;
+  width: 95%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+
+.modal-box.modal-jd-picker {
+  max-width: 620px;
+  width: 95%;
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.modal-header-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-title-icon {
+  font-size: 30px;
+  flex-shrink: 0;
+}
+
+.modal-header-text h3 {
+  font-size: 1.2rem;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.modal-header-text p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.modal-close-x {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1;
+}
+
+.modal-close-x:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* Modal Roles Grid */
+.modal-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 52vh;
+  padding: 4px 2px;
+}
+
+.modal-role-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border-color);
+  padding: 12px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s ease;
+  position: relative;
+}
+
+.modal-role-card:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+}
+
+.modal-role-card.selected {
+  background: #eff6ff;
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+}
+
+.modal-role-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.modal-role-details {
+  flex: 1;
+}
+
+.modal-role-details strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.modal-role-details small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+.modal-selected-check {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+/* Modal Job Description Body */
+.modal-jd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-jd-textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
+  font-size: 0.92rem;
+  color: #1e293b;
+  background: #f8fafc;
+  resize: vertical;
+  min-height: 160px;
+  line-height: 1.5;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+
+.modal-jd-textarea:focus {
+  border-color: var(--primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.modal-jd-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.modal-jd-count {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.modal-jd-clear-text {
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.modal-jd-clear-text:hover {
+  text-decoration: underline;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
+}
+
+.modal-btn-danger {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  margin-right: auto;
+  transition: all 0.2s;
+}
+
+.modal-btn-danger:hover {
+  background: #fecaca;
 }
 
 /* ==========================================================================
@@ -1239,114 +1511,6 @@ select:focus {
 .role-switch-btn.active .role-switch-score {
   background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
-}
-
-/* ==========================================================================
-   Optional Job Description Input
-   ========================================================================== */
-.jd-section {
-  background: #f8fafc;
-  border: 1.5px dashed #cbd5e1;
-  border-radius: 12px;
-  padding: 12px 16px;
-  transition: border-color 0.2s;
-}
-
-.jd-section:focus-within {
-  border-color: var(--primary);
-  background: #ffffff;
-}
-
-.jd-toggle-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.jd-label {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.jd-toggle-btn {
-  background: none;
-  border: 1px solid #94a3b8;
-  color: #334155;
-  padding: 4px 12px;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.jd-toggle-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-.jd-input-container {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.jd-helper-text {
-  font-size: 0.8rem;
-  color: #475569;
-  line-height: 1.4;
-}
-
-.jd-textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1.5px solid var(--border-color);
-  border-radius: 10px;
-  font-size: 0.9rem;
-  color: #1e293b;
-  background: #ffffff;
-  resize: vertical;
-  min-height: 80px;
-  line-height: 1.5;
-  outline: none;
-  font-family: inherit;
-  transition: border-color 0.2s;
-}
-
-.jd-textarea:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.jd-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.78rem;
-}
-
-.jd-word-count {
-  color: #64748b;
-  font-weight: 600;
-}
-
-.jd-clear-btn {
-  background: none;
-  border: none;
-  color: #ef4444;
-  font-weight: 700;
-  cursor: pointer;
-  font-size: 0.78rem;
-}
-
-.jd-clear-btn:hover {
-  text-decoration: underline;
 }
 
 /* ==========================================================================
