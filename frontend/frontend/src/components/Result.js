@@ -35,28 +35,48 @@ function Result({ result }) {
 
   return (
     <div className="result-card">
-      {/* 1. Clean, Neat & Unique Candidate Greeting Banner */}
+      {/* 1. Corporate & Premium Candidate Greeting Banner */}
       <div className="candidate-greeting-banner">
+        <div className="banner-glow-orb"></div>
+
         <div className="greeting-left">
-          <span className="greeting-tag">✨ AI Resume Screening Report</span>
+          <div className="greeting-tag-wrapper">
+            <span className="greeting-tag">
+              <span className="tag-sparkle">✨</span>
+              <span>AI Executive Screening Report</span>
+            </span>
+          </div>
+
           <h2 className="greeting-headline">
-            Hiii <span className="greeting-name">{candidateName}</span>, your{" "}
-            <span className="greeting-role">{displayRoleName}</span> Resume Score
+            <span className="greeting-hi-text">Hiii</span>{" "}
+            <span className="greeting-name">{candidateName}</span>
+            <span className="greeting-punct">,</span>{" "}
+            <span className="greeting-middle-text">your</span>{" "}
+            <span className="greeting-role-badge">{displayRoleName}</span>{" "}
+            <span className="greeting-end-text">Resume Score</span>
           </h2>
+
           <div className="greeting-meta-row">
-            <span className="greeting-meta-item">📄 {result.file_name || "Resume"}</span>
-            <span className="greeting-meta-sep">•</span>
             <span className="greeting-meta-item">
-              🌐 {result.job_type === "Job Description" ? "Job Description Track" : `${result.job_type} Track`}
+              <span className="meta-icon">📄</span> {result.file_name || "Resume"}
             </span>
             <span className="greeting-meta-sep">•</span>
-            <span className="greeting-meta-item">🎯 {displayRoleName}</span>
+            <span className="greeting-meta-item">
+              <span className="meta-icon">🌐</span>{" "}
+              {result.job_type === "Job Description" ? "Job Description Track" : `${result.job_type} Track`}
+            </span>
+            <span className="greeting-meta-sep">•</span>
+            <span className="greeting-meta-item">
+              <span className="meta-icon">🎯</span> {displayRoleName}
+            </span>
           </div>
         </div>
 
         <div className={`score-badge ${statusClass}`}>
-          <span className="score-num">{score}%</span>
-          <span className="score-label">Match Score</span>
+          <div className="score-badge-content">
+            <span className="score-num">{score}%</span>
+            <span className="score-label">MATCH SCORE</span>
+          </div>
         </div>
       </div>
 
