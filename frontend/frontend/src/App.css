@@ -2112,6 +2112,278 @@ select:focus {
 }
 
 /* ==========================================================================
+   3D AI Mascot Widget & Animations (Happy vs Sad vs Scroll Jump Down)
+   ========================================================================== */
+.greeting-right-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.mascot-widget {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  user-select: none;
+}
+
+.mascot-widget:hover {
+  transform: translateY(-4px) scale(1.04);
+}
+
+/* Mascot Speech Bubble */
+.mascot-speech-bubble {
+  position: absolute;
+  top: -36px;
+  right: -10px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1.5px solid #cbd5e1;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: bubblePop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 5;
+}
+
+.mascot-speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  right: 22px;
+  width: 9px;
+  height: 9px;
+  background: #ffffff;
+  border-right: 1.5px solid #cbd5e1;
+  border-bottom: 1.5px solid #cbd5e1;
+  transform: rotate(45deg);
+}
+
+@keyframes bubblePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Avatar Frame */
+.mascot-frame {
+  position: relative;
+  width: 78px;
+  height: 115px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  transition: all 0.3s ease;
+  background: #0f172a;
+}
+
+.mood-happy .mascot-frame {
+  border: 2.5px solid #22c55e;
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.28);
+}
+
+.mood-sad .mascot-frame {
+  border: 2.5px solid #f87171;
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.24);
+}
+
+.mascot-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+/* Happy Animation: Energetic bounce jump with spring */
+.mood-happy .mascot-img {
+  animation: mascotHappyBounce 2.5s ease-in-out infinite;
+}
+
+@keyframes mascotHappyBounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    transform: translateY(-9px) scale(1.03) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(0) scale(0.97);
+  }
+  75% {
+    transform: translateY(-4px) scale(1.01) rotate(1deg);
+  }
+}
+
+/* Sad Animation: Gentle sorrowful slump / drooping sway */
+.mood-sad .mascot-img {
+  filter: contrast(0.95) saturate(0.8);
+  animation: mascotSadSway 3.8s ease-in-out infinite;
+}
+
+@keyframes mascotSadSway {
+  0%, 100% {
+    transform: translateY(2px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(7px) rotate(-3.5deg);
+  }
+}
+
+/* Happy Stars Particle FX */
+.fx-happy-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star-item {
+  position: absolute;
+  font-size: 0.9rem;
+  animation: starFloat 2s ease-in-out infinite alternate;
+}
+
+.star-1 {
+  top: 4px;
+  left: 6px;
+  animation-delay: 0s;
+}
+
+.star-2 {
+  top: 10px;
+  right: 6px;
+  animation-delay: 0.4s;
+}
+
+.star-3 {
+  bottom: 24px;
+  right: 6px;
+  animation-delay: 0.8s;
+}
+
+@keyframes starFloat {
+  0% {
+    transform: scale(0.8) translateY(0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.3) translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* Sad Tear FX */
+.fx-sad-tears {
+  position: absolute;
+  top: 20px;
+  left: 14px;
+  pointer-events: none;
+}
+
+.tear-drop {
+  font-size: 0.95rem;
+  display: inline-block;
+  animation: tearDrip 1.8s infinite;
+}
+
+@keyframes tearDrip {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0.9;
+  }
+  60% {
+    transform: translateY(12px) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(20px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* Status Pill */
+.mascot-status-tag {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 4px;
+}
+
+.tag-eligible {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.tag-upskill {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   SCROLL JUMP DOWN ANIMATION (Mascot jumps down into view when scrolling)
+   ========================================================================== */
+.mascot-widget.mascot-jumped-down {
+  position: fixed;
+  bottom: 24px;
+  right: 28px;
+  z-index: 1000;
+  animation: jumpDownArc 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.28));
+}
+
+@keyframes jumpDownArc {
+  0% {
+    transform: translateY(-90px) scale(0.7) rotate(-8deg);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(-15px) scale(1.12) rotate(4deg);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(8px) scale(0.96) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.mascot-widget.mascot-jumped-down .mascot-frame {
+  width: 82px;
+  height: 120px;
+}
+
+.mascot-widget.mascot-jumped-down .mascot-speech-bubble {
+  top: -42px;
+  right: 0;
+  background: #ffffff;
+  border-color: #94a3b8;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+}
+
+/* ==========================================================================
    Clean 3-Box Skill Analysis (Matched, Missing, Irrelevant)
    ========================================================================== */
 .skills-three-box-container {
@@ -2567,6 +2839,15 @@ select:focus {
     border-radius: 14px;
   }
 
+  .greeting-right-group {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
   .banner-glow-orb {
     width: 120px;
     height: 120px;
@@ -2575,10 +2856,10 @@ select:focus {
   }
 
   .candidate-greeting-banner .score-badge {
-    width: 100%;
+    flex: 1;
     max-width: 100%;
     border-radius: 12px;
-    padding: 12px 18px;
+    padding: 12px 16px;
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -2595,13 +2876,35 @@ select:focus {
   }
 
   .score-badge .score-num {
-    font-size: 1.7rem;
+    font-size: 1.6rem;
     line-height: 1;
   }
 
   .score-badge .score-label {
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     margin-top: 0;
+  }
+
+  .mascot-widget:not(.mascot-jumped-down) .mascot-frame {
+    width: 68px;
+    height: 98px;
+    border-radius: 14px;
+  }
+
+  .mascot-widget:not(.mascot-jumped-down) .mascot-speech-bubble {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+    top: -30px;
+    right: -4px;
+    white-space: normal;
+    max-width: 140px;
+  }
+
+  .mascot-widget.mascot-jumped-down {
+    bottom: 18px;
+    right: 16px;
+    transform-origin: bottom right;
+    scale: 0.88;
   }
 
   /* Eligibility Banner Mobile */
