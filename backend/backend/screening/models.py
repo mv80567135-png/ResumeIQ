@@ -22,6 +22,7 @@ class Skill(models.Model):
 class Resume(models.Model):
     candidate_name = models.CharField(max_length=150, blank=True, default='Candidate')
     file_name = models.CharField(max_length=255, blank=True, default='')
+    device_id = models.CharField(max_length=64, db_index=True, blank=True, default='')
     job_type = models.CharField(max_length=50, default='IT')
     role_name = models.CharField(max_length=100, blank=True, default='Software Engineer')
     score = models.FloatField(default=0.0)

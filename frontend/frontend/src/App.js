@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "./App.css";
 import ResumeForm, { DEFAULT_ROLES } from "./components/ResumeForm";
 import Result from "./components/Result";
@@ -9,7 +9,22 @@ const API_BASE_URL = process.env.REACT_APP_API_URL || (
     : "/api"
 );
 
+// Generates and stores a unique persistent ID for this specific browser / device
+const getOrCreateDeviceId = () => {
+  try {
+    let id = localStorage.getItem("resumeiq_device_id");
+    if (!id) {
+      id = "dev_" + Math.random().toString(36).substring(2, 12) + "_" + Date.now().toString(36);
+      localStorage.setItem("resumeiq_device_id", id);
+    }
+    return id;
+  } catch (e) {
+    return "dev_default";
+  }
+};
+
 function App() {
+  const resultRef = useRef(null);
   const [file, setFile] = useState(null);
   const [jobType, setJobType] = useState("");
   const [roleName, setRoleName] = useState("");
@@ -56,7 +71,12 @@ function App() {
 
   const fetchHistory = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/history/`);
+      const deviceId = getOrCreateDeviceId();
+      const res = await fetch(`${API_BASE_URL}/history/?device_id=${encodeURIComponent(deviceId)}`, {
+        headers: {
+          "X-Device-Id": deviceId
+        }
+      });
       if (res.ok) {
         const data = await res.json();
         setHistory(data);
@@ -71,6 +91,26 @@ function App() {
     fetchHistory();
     fetchAIStats();
   }, []);
+
+  // Smooth scroll to results when analysis is ready
+  useEffect(() => {
+    if (result && resultRef.current) {
+      setTimeout(() => {
+        resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+    }
+  }, [result]);
+
+  // Adjust body class for mobile vertical centering when starting vs full page when results are visible
+  useEffect(() => {
+    if (result) {
+      document.body.classList.add("has-result");
+      document.body.classList.remove("is-starting");
+    } else {
+      document.body.classList.add("is-starting");
+      document.body.classList.remove("has-result");
+    }
+  }, [result]);
 
   const handleClearResult = () => {
     setResult(null);
@@ -88,16 +128,21 @@ function App() {
     setResult(null);
 
     try {
+      const deviceId = getOrCreateDeviceId();
       const formData = new FormData();
       formData.append("resume", file);
       formData.append("job_type", jobType);
       formData.append("role_name", roleName);
+      formData.append("device_id", deviceId);
       if (jobDescription && jobDescription.trim().length > 0) {
         formData.append("job_description", jobDescription.trim());
       }
 
       const response = await fetch(`${API_BASE_URL}/screen/`, {
         method: "POST",
+        headers: {
+          "X-Device-Id": deviceId
+        },
         body: formData,
       });
 
@@ -115,7 +160,7 @@ function App() {
       }
 
       setResult(data);
-      fetchHistory(); // Refresh history with latest entry
+      fetchHistory(); // Refresh history with latest entry for this device
       fetchAIStats(); // Refresh AI learned skills count in real-time
     } catch (err) {
       console.error("Resume analysis error:", err);
@@ -132,7 +177,15 @@ function App() {
   const handleConfirmClearHistory = async () => {
     setShowConfirmModal(false);
     try {
-      const res = await fetch(`${API_BASE_URL}/history/clear/`, { method: "DELETE" });
+      const deviceId = getOrCreateDeviceId();
+      const res = await fetch(`${API_BASE_URL}/history/clear/`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Device-Id": deviceId
+        },
+        body: JSON.stringify({ device_id: deviceId })
+      });
       if (res.ok) {
         setHistory([]);
       }
@@ -142,7 +195,7 @@ function App() {
   };
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout ${result ? "has-result-view" : "starting-view"}`}>
       {/* Top Header */}
       <header className="app-header">
         <div className="brand">
@@ -212,8 +265,12 @@ function App() {
           onClearResult={handleClearResult}
         />
 
-        {/* Results Component */}
-        {file && result && <Result result={result} />}
+        {/* Results Component with smooth scroll and entrance */}
+        {file && result && (
+          <div ref={resultRef} className="results-wrapper">
+            <Result result={result} />
+          </div>
+        )}
 
         {/* History Drawer / Modal */}
         {showHistory && (

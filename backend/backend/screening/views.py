@@ -45,6 +45,7 @@ def screen_resume(request):
     job_type = request.data.get("job_type", "IT")
     role_name = request.data.get("role_name", "")
     job_description = request.data.get("job_description", "")
+    device_id = (request.headers.get("X-Device-Id") or request.data.get("device_id") or "").strip()[:64]
 
     if not uploaded_file:
         return Response(
@@ -94,6 +95,7 @@ def screen_resume(request):
     resume_record = Resume.objects.create(
         candidate_name=eval_result["candidate_name"],
         file_name=uploaded_file.name,
+        device_id=device_id,
         job_type=domain_label,
         role_name=eval_result["role_name"],
         score=eval_result["score"],
@@ -169,9 +171,10 @@ def get_ai_stats(request):
 @api_view(['GET'])
 def get_history(request):
     """
-    Retrieve recently analyzed resumes.
+    Retrieve recently analyzed resumes for this specific individual device.
     """
-    resumes = Resume.objects.all().order_by('-created_at')[:25]
+    device_id = (request.headers.get("X-Device-Id") or request.GET.get("device_id") or "").strip()[:64]
+    resumes = Resume.objects.filter(device_id=device_id).order_by('-created_at')[:25]
     serializer = ResumeSerializer(resumes, many=True)
     return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -179,7 +182,8 @@ def get_history(request):
 @api_view(['DELETE'])
 def clear_history(request):
     """
-    Clear all analysis history.
+    Clear analysis history for this specific device only.
     """
-    Resume.objects.all().delete()
+    device_id = (request.headers.get("X-Device-Id") or request.data.get("device_id") or "").strip()[:64]
+    Resume.objects.filter(device_id=device_id).delete()
     return Response({"message": "History cleared successfully."}, status=status.HTTP_200_OK)
