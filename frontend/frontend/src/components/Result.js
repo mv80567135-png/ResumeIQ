@@ -35,37 +35,28 @@ function Result({ result }) {
 
   return (
     <div className="result-card">
-      {/* 1. Unique, Modern, High-End Greeting Banner */}
-      <div className="candidate-greeting-card">
-        <div className="greeting-pill-tag">
-          <span className="greeting-sparkle">✨</span>
-          <span>AI Candidate Screening Report</span>
+      {/* 1. Clean, Neat & Unique Candidate Greeting Banner */}
+      <div className="candidate-greeting-banner">
+        <div className="greeting-left">
+          <span className="greeting-tag">✨ AI Resume Screening Report</span>
+          <h2 className="greeting-headline">
+            Hiii <span className="greeting-name">{candidateName}</span>, your{" "}
+            <span className="greeting-role">{displayRoleName}</span> Resume Score
+          </h2>
+          <div className="greeting-meta-row">
+            <span className="greeting-meta-item">📄 {result.file_name || "Resume"}</span>
+            <span className="greeting-meta-sep">•</span>
+            <span className="greeting-meta-item">
+              🌐 {result.job_type === "Job Description" ? "Job Description Track" : `${result.job_type} Track`}
+            </span>
+            <span className="greeting-meta-sep">•</span>
+            <span className="greeting-meta-item">🎯 {displayRoleName}</span>
+          </div>
         </div>
 
-        <div className="greeting-content-row">
-          <div className="greeting-text-wrap">
-            <h1 className="greeting-headline">
-              <span className="greeting-hi">Hiii</span>{" "}
-              <span className="greeting-name">{candidateName}</span>,
-            </h1>
-            <p className="greeting-role-line">
-              your <span className="greeting-role-highlight">{displayRoleName}</span> Resume Score
-            </p>
-            <div className="greeting-meta-chips">
-              <span className="meta-chip">📄 {result.file_name || "Resume"}</span>
-              <span className="meta-chip">
-                🌐 {result.job_type === "Job Description" ? "Job Description Match" : `${result.job_type} Track`}
-              </span>
-              <span className="meta-chip">🎯 {displayRoleName}</span>
-            </div>
-          </div>
-
-          <div className={`greeting-score-display ${statusClass}`}>
-            <div className="score-circle">
-              <span className="score-val">{score}%</span>
-              <span className="score-caption">Match Score</span>
-            </div>
-          </div>
+        <div className={`score-badge ${statusClass}`}>
+          <span className="score-num">{score}%</span>
+          <span className="score-label">Match Score</span>
         </div>
       </div>
 
