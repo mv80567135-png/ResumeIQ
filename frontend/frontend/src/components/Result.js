@@ -1,12 +1,28 @@
-import React from "react";
+import React, { useState } from "react";
 
 function Result({ result }) {
+  const [activeRoleName, setActiveRoleName] = useState(result?.role_name || "");
+
   if (!result) return null;
 
-  const score = result.score || 0;
   const candidateName = result.candidate_name || "Candidate";
-  const roleName = result.role_name || "Software Engineer";
-  const status = result.eligibility_status || (score >= 70 ? "Eligible" : "Needs Upskilling");
+  const allRolesEvaluations = result.all_roles_evaluations || {};
+
+  // If user switched role, get that role's data; otherwise use default result data
+  const currentRoleData =
+    (activeRoleName && allRolesEvaluations[activeRoleName]) || {
+      role_name: result.role_name || "Software Engineer",
+      score: result.score || 0,
+      eligibility_status: result.eligibility_status,
+      ai_insights: result.ai_insights,
+      missing_skills: result.missing_skills || [],
+    };
+
+  const displayRoleName = currentRoleData.role_name || result.role_name || "Software Engineer";
+  const score = currentRoleData.score ?? result.score ?? 0;
+  const status = currentRoleData.eligibility_status || result.eligibility_status || (score >= 70 ? "Eligible" : "Needs Upskilling");
+  const aiInsights = currentRoleData.ai_insights || result.ai_insights;
+  const missingSkills = currentRoleData.missing_skills || result.missing_skills || [];
 
   let statusClass = "status-low";
   let statusIcon = "⚠️";
@@ -32,6 +48,8 @@ function Result({ result }) {
     result.job_description &&
     result.job_description.trim().length > 0;
 
+  const rolesAvailable = Object.keys(allRolesEvaluations);
+
   return (
     <div className="result-card">
       {/* 1. Personalized Candidate Greeting Banner */}
@@ -42,31 +60,60 @@ function Result({ result }) {
         <div className="greeting-text-area">
           <h2 className="greeting-title">
             Hiii <span className="highlight-candidate-name">{candidateName}</span>, your{" "}
-            <span className="highlight-role-name">{roleName}</span> Resume Score
+            <span className="highlight-role-name">{displayRoleName}</span> Resume Score
           </h2>
           <p className="greeting-subtitle">
-            📄 <strong>{result.file_name || "Resume"}</strong> • Target Track: <strong>{result.job_type}</strong> • Role: <strong>{roleName}</strong>
+            📄 <strong>{result.file_name || "Resume"}</strong> • Domain: <strong>{result.job_type}</strong> • Target Role: <strong>{displayRoleName}</strong>
           </p>
         </div>
         <div className={`score-badge ${statusClass}`}>
           <span className="score-num">{score}%</span>
-          <span className="score-label">Overall Match</span>
+          <span className="score-label">Match Score</span>
         </div>
       </div>
 
-      {/* 2. Main Eligibility Verdict Banner */}
+      {/* 2. Interactive Role Switcher Options Bar */}
+      {rolesAvailable.length > 1 && (
+        <div className="role-switcher-card">
+          <div className="role-switcher-header">
+            <span className="switcher-icon">🎯</span>
+            <strong>Compare Match Across Different Roles:</strong>
+            <span className="switcher-hint">(Click any role below to view instant score & analysis)</span>
+          </div>
+          <div className="role-switcher-chips">
+            {rolesAvailable.map((rName) => {
+              const roleEval = allRolesEvaluations[rName];
+              const isSelected = (activeRoleName || result.role_name) === rName;
+              const roleScore = roleEval?.score ?? 0;
+              return (
+                <button
+                  key={rName}
+                  type="button"
+                  className={`role-switch-btn ${isSelected ? "active" : ""}`}
+                  onClick={() => setActiveRoleName(rName)}
+                >
+                  <span className="role-switch-name">{rName}</span>
+                  <span className="role-switch-score">{roleScore}%</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Main Eligibility Verdict Banner */}
       <div className={`eligibility-banner ${statusClass}`}>
         <span className="verdict-icon">{statusIcon}</span>
         <div className="verdict-content">
           <h4>Eligibility Verdict: {status}</h4>
           <p className="verdict-desc">
-            Evaluated against industry benchmarks for <strong>{roleName}</strong>
+            Evaluated against benchmarks for <strong>{displayRoleName}</strong>
             {hasJdAnalysis ? " and custom Job Description criteria." : "."}
           </p>
         </div>
       </div>
 
-      {/* 3. Job Description Match Card (If JD was provided) */}
+      {/* 4. Job Description Match Card (If JD was provided) */}
       {hasJdAnalysis && (
         <div className="jd-results-card">
           <div className="jd-results-header">
@@ -121,18 +168,18 @@ function Result({ result }) {
         </div>
       )}
 
-      {/* 4. AI Recruiter Analysis & Summary */}
-      {result.ai_insights && (
+      {/* 5. AI Recruiter Analysis & Summary */}
+      {aiInsights && (
         <div className="ai-insights-box">
           <div className="ai-insights-header">
             <span className="ai-sparkle">🧠</span>
-            <strong>AI Recruiter Analysis & Insights</strong>
+            <strong>AI Recruiter Analysis for {displayRoleName}</strong>
           </div>
-          <p className="ai-insights-text">{result.ai_insights}</p>
+          <p className="ai-insights-text">{aiInsights}</p>
         </div>
       )}
 
-      {/* 5. AI Auto-Learning Discovery Notification */}
+      {/* 6. AI Auto-Learning Discovery Notification */}
       {newlyLearned.length > 0 && (
         <div className="ai-learned-alert">
           <span className="ai-learned-icon">🤖</span>
@@ -152,7 +199,7 @@ function Result({ result }) {
         </div>
       )}
 
-      {/* 6. Categorized Skills Breakdown */}
+      {/* 7. Categorized Skills Breakdown */}
       {hasCategories ? (
         <div className="categories-section">
           <h3>
@@ -195,17 +242,17 @@ function Result({ result }) {
         </div>
       )}
 
-      {/* 7. Missing Skills / Upskilling Recommendations */}
-      {result.missing_skills && result.missing_skills.length > 0 && (
+      {/* 8. Missing Skills / Upskilling Recommendations for this role */}
+      {missingSkills && missingSkills.length > 0 && (
         <div className="missing-skills-section">
           <h3>
-            <span className="icon missing">📈</span> Recommended Skills to Add / Upskill for {roleName} ({result.missing_skills.length})
+            <span className="icon missing">📈</span> Recommended Skills to Add / Upskill for {displayRoleName} ({missingSkills.length})
           </h3>
           <p className="upskill-hint">
             Learning these role-specific competencies will significantly enhance the candidate's hiring potential:
           </p>
           <div className="tags-container">
-            {result.missing_skills.map((skill) => (
+            {missingSkills.map((skill) => (
               <span key={skill} className="skill-tag missing">
                 + {skill}
               </span>

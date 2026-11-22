@@ -2,25 +2,25 @@ import React, { useRef, useState } from "react";
 
 export const DEFAULT_ROLES = {
   IT: [
-    { id: "full-stack", name: "Full Stack Developer", icon: "💻" },
-    { id: "backend", name: "Backend Developer", icon: "⚙️" },
-    { id: "frontend", name: "Frontend Developer", icon: "🎨" },
-    { id: "data-science", name: "Data Scientist / ML Engineer", icon: "🧪" },
-    { id: "devops", name: "DevOps / Cloud Engineer", icon: "☁️" },
-    { id: "data-analyst", name: "Data Analyst", icon: "📊" },
-    { id: "qa-tester", name: "QA / Automation Tester", icon: "🔍" },
-    { id: "cybersecurity", name: "Cybersecurity Analyst", icon: "🛡️" },
-    { id: "mobile-dev", name: "Mobile App Developer", icon: "📱" },
-    { id: "software-engineer", name: "Software Engineer (General)", icon: "🚀" }
+    { id: "full-stack", name: "Full Stack Developer" },
+    { id: "backend", name: "Backend Developer" },
+    { id: "frontend", name: "Frontend Developer" },
+    { id: "data-science", name: "Data Scientist / ML Engineer" },
+    { id: "devops", name: "DevOps / Cloud Engineer" },
+    { id: "data-analyst", name: "Data Analyst" },
+    { id: "qa-tester", name: "QA / Automation Tester" },
+    { id: "cybersecurity", name: "Cybersecurity Analyst" },
+    { id: "mobile-dev", name: "Mobile App Developer" },
+    { id: "software-engineer", name: "Software Engineer (General)" }
   ],
   NON_IT: [
-    { id: "accountant", name: "Accountant / Financial Analyst", icon: "💰" },
-    { id: "digital-marketing", name: "Digital Marketing Specialist", icon: "📈" },
-    { id: "hr-executive", name: "Human Resources (HR) Executive", icon: "👥" },
-    { id: "sales-bd", name: "Sales & Business Development", icon: "🤝" },
-    { id: "operations", name: "Operations / Supply Chain Manager", icon: "📦" },
-    { id: "customer-support", name: "Customer Support Specialist", icon: "🎧" },
-    { id: "business-analyst", name: "Business Analyst (Non-IT)", icon: "📋" }
+    { id: "accountant", name: "Accountant / Financial Analyst" },
+    { id: "digital-marketing", name: "Digital Marketing Specialist" },
+    { id: "hr-executive", name: "Human Resources (HR) Executive" },
+    { id: "sales-bd", name: "Sales & Business Development" },
+    { id: "operations", name: "Operations / Supply Chain Manager" },
+    { id: "customer-support", name: "Customer Support Specialist" },
+    { id: "business-analyst", name: "Business Analyst (Non-IT)" }
   ]
 };
 
@@ -83,76 +83,72 @@ function ResumeForm({
 
   return (
     <div className="form-card">
-      {/* 1. Industry / Domain Selection */}
+      {/* 1. Target Industry / Domain - Old Style Clean Dropdown */}
       <div className="form-group">
-        <label className="section-label">
-          <span className="step-badge">1</span> Select Industry Track
-        </label>
-        <div className="domain-toggle-container">
-          <button
-            type="button"
-            className={`domain-btn ${activeDomain === "IT" ? "active" : ""}`}
-            onClick={() => handleDomainChange("IT")}
-            disabled={loading}
-          >
-            <span className="domain-icon">💻</span>
-            <div className="domain-text">
-              <strong>IT & Software</strong>
-              <small>Development, Cloud, AI, QA, Data</small>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            className={`domain-btn ${activeDomain === "NON_IT" ? "active" : ""}`}
-            onClick={() => handleDomainChange("NON_IT")}
-            disabled={loading}
-          >
-            <span className="domain-icon">💼</span>
-            <div className="domain-text">
-              <strong>Non-IT Domains</strong>
-              <small>Finance, HR, Sales, Marketing, Ops</small>
-            </div>
-          </button>
-        </div>
+        <label htmlFor="job-type-select">Target Industry / Domain</label>
+        <select
+          id="job-type-select"
+          value={jobType}
+          onChange={(e) => handleDomainChange(e.target.value)}
+          disabled={loading}
+        >
+          <option value="IT">IT & Software Engineering</option>
+          <option value="NON_IT">Non-IT (Finance, Accounts, Sales, Ops)</option>
+        </select>
       </div>
 
-      {/* 2. Specific Job Role Selector */}
-      <div className="form-group">
-        <div className="role-header-row">
-          <label className="section-label">
-            <span className="step-badge">2</span> Target Job Role ({activeDomain === "IT" ? "IT Track" : "Non-IT Track"})
-          </label>
-          <span className="selected-role-pill">Selected: <strong>{roleName}</strong></span>
-        </div>
+      {/* 2. Target Job Role - Clean Dropdown + Compact Role Chips */}
+      {rolesList && rolesList.length > 0 && (
+        <div className="form-group role-selection-group">
+          <div className="role-label-row">
+            <label htmlFor="role-select">
+              Target Job Role ({activeDomain === "IT" ? "IT Track" : "Non-IT Track"})
+            </label>
+            <span className="current-role-badge">{roleName}</span>
+          </div>
 
-        <div className="roles-chips-grid">
-          {rolesList.map((r) => {
-            const isSelected = roleName === r.name || roleName === r.id;
-            return (
-              <button
-                key={r.id || r.name}
-                type="button"
-                className={`role-chip ${isSelected ? "selected" : ""}`}
-                onClick={() => {
-                  setRoleName(r.name);
-                  if (onClearResult) onClearResult();
-                }}
-                disabled={loading}
-              >
-                <span className="role-chip-icon">{r.icon || "📌"}</span>
-                <span className="role-chip-name">{r.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          <select
+            id="role-select"
+            value={roleName}
+            onChange={(e) => {
+              setRoleName(e.target.value);
+              if (onClearResult) onClearResult();
+            }}
+            disabled={loading}
+          >
+            {rolesList.map((r) => (
+              <option key={r.id || r.name} value={r.name}>
+                {r.name}
+              </option>
+            ))}
+          </select>
 
-      {/* 3. Resume File Upload */}
+          {/* Compact clickable role chips */}
+          <div className="role-quick-chips">
+            {rolesList.map((r) => {
+              const isSelected = roleName === r.name || roleName === r.id;
+              return (
+                <button
+                  key={r.id || r.name}
+                  type="button"
+                  className={`quick-chip ${isSelected ? "active" : ""}`}
+                  onClick={() => {
+                    setRoleName(r.name);
+                    if (onClearResult) onClearResult();
+                  }}
+                  disabled={loading}
+                >
+                  {r.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Upload Candidate Resume Dropzone */}
       <div className="form-group">
-        <label className="section-label">
-          <span className="step-badge">3</span> Upload Candidate Resume
-        </label>
+        <label>Upload Candidate Resume</label>
         <div
           className={`dropzone ${file ? "has-file" : ""}`}
           onClick={() => fileInputRef.current?.click()}
@@ -197,9 +193,7 @@ function ResumeForm({
       {/* 4. Optional Job Description Input */}
       <div className="form-group jd-section">
         <div className="jd-toggle-header">
-          <label className="section-label">
-            <span className="step-badge optional">4</span> Job Description (Optional)
-          </label>
+          <label className="jd-label">Job Description (Optional)</label>
           <button
             type="button"
             className="jd-toggle-btn"
@@ -212,11 +206,11 @@ function ResumeForm({
         {showJdInput && (
           <div className="jd-input-container">
             <p className="jd-helper-text">
-              💡 <em>Optional:</em> Paste the job description or role requirements below. The AI will extract specific required skills, benchmark candidate alignment against the JD, and dynamically learn new skill demands.
+              💡 <em>Optional:</em> Paste the job description or role requirements below to benchmark candidate skills specifically against this JD.
             </p>
             <textarea
               className="jd-textarea"
-              placeholder="Paste job description here... (e.g., We are looking for a Full Stack Developer with 2+ years of experience in React, Python, Django, PostgreSQL, Docker, and AWS...)"
+              placeholder="Paste job description here... (e.g., Looking for a developer with React, Python, Docker, AWS...)"
               rows={4}
               value={jobDescription}
               onChange={(e) => {
@@ -243,7 +237,7 @@ function ResumeForm({
         )}
       </div>
 
-      {/* Submit Button */}
+      {/* 5. Submit Button */}
       <button
         className={`submit-btn ${loading ? "loading" : ""}`}
         onClick={onSubmit}
@@ -251,7 +245,7 @@ function ResumeForm({
       >
         {loading ? (
           <>
-            <span className="spinner"></span> Analyzing Candidate & Role Alignment...
+            <span className="spinner"></span> Analyzing Resume for {roleName || "Selected Role"}...
           </>
         ) : (
           `🔍 Analyze Resume for ${roleName || "Selected Role"}`

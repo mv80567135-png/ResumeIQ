@@ -122,6 +122,7 @@ def screen_resume(request):
         "jd_score": eval_result["jd_score"],
         "jd_matched_skills": eval_result["jd_matched_skills"],
         "jd_missing_skills": eval_result["jd_missing_skills"],
+        "all_roles_evaluations": eval_result.get("all_roles_evaluations", {}),
         "newly_discovered_skills": eval_result["newly_discovered_skills"],
         "total_skills_known": eval_result["total_skills_known"],
         "ai_learned_count": eval_result["ai_learned_count"],

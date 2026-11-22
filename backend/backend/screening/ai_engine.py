@@ -145,6 +145,95 @@ def get_role_definition(job_type, role_identifier=""):
     return roles_list[0]
 
 
+def compute_single_role_evaluation(r, normalized_domain, matched_skills, has_jd=False, jd_score=None, jd_matched_skills=None, jd_missing_skills=None, candidate_name="Candidate"):
+    """
+    Evaluates candidate matched skills against a single role definition.
+    """
+    r_name = r["name"]
+    role_primary = [s.lower() for s in r.get("primary_skills", [])]
+    role_secondary = [s.lower() for s in r.get("secondary_skills", [])]
+
+    role_primary_matched = [s for s in role_primary if s in matched_skills]
+    role_secondary_matched = [s for s in role_secondary if s in matched_skills]
+    role_primary_missing = [s for s in role_primary if s not in matched_skills]
+    role_secondary_missing = [s for s in role_secondary if s not in matched_skills]
+
+    if normalized_domain == "IT":
+        primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.65, 1)
+        primary_pts = min(primary_ratio * 60.0, 60.0)
+
+        sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
+        sec_pts = min(sec_ratio * 25.0, 25.0)
+
+        fundamentals = ['git', 'github', 'docker', 'unit testing', 'sql', 'rest api', 'linux']
+        found_fund = sum(1 for f in fundamentals if f in matched_skills)
+        fund_pts = min(found_fund * 3.0, 15.0)
+
+        role_benchmark_score = round(min(primary_pts + sec_pts + fund_pts, 100.0), 1)
+    else:
+        primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.6, 1)
+        primary_pts = min(primary_ratio * 70.0, 70.0)
+
+        sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
+        sec_pts = min(sec_ratio * 30.0, 30.0)
+
+        role_benchmark_score = round(min(primary_pts + sec_pts, 100.0), 1)
+
+    if has_jd and jd_score is not None:
+        final_score = round((0.60 * jd_score) + (0.40 * role_benchmark_score), 1)
+    else:
+        final_score = role_benchmark_score
+
+    final_score = max(0.0, min(100.0, final_score))
+
+    combined_missing = []
+    if has_jd and jd_missing_skills:
+        combined_missing.extend(jd_missing_skills[:6])
+    for s in role_primary_missing:
+        if s not in combined_missing:
+            combined_missing.append(s)
+    for s in role_secondary_missing:
+        if s not in combined_missing and len(combined_missing) < 10:
+            combined_missing.append(s)
+
+    if final_score >= 80:
+        eligibility_status = f"Highly Eligible ({r_name})"
+        insights = (
+            f"Hiii {candidate_name}! Your profile shows outstanding readiness for the {r_name} role "
+            f"with a {final_score}% match score. Verified core competencies across primary role skills."
+        )
+    elif final_score >= 60:
+        eligibility_status = f"Eligible for {r_name}"
+        gap_note = f" Upskilling in {', '.join(combined_missing[:2])} will elevate your ranking." if combined_missing else ""
+        insights = (
+            f"Hiii {candidate_name}! Good foundational match ({final_score}%) for {r_name}.{gap_note}"
+        )
+    elif final_score >= 40:
+        eligibility_status = "Partially Eligible (Needs Upskilling)"
+        missing_preview = ", ".join(combined_missing[:3]) if combined_missing else "critical technologies"
+        insights = (
+            f"Hiii {candidate_name}! Your resume achieves a {final_score}% match for {r_name}. "
+            f"To meet industry benchmarks, focus on acquiring: {missing_preview}."
+        )
+    else:
+        eligibility_status = f"Not Eligible for {r_name}"
+        insights = (
+            f"Hiii {candidate_name}! Limited alignment ({final_score}%) for the {r_name} position. "
+            f"Candidate profile currently lacks required core skills."
+        )
+
+    if has_jd and jd_score is not None:
+        insights += f" [Job Description Alignment: {jd_score}% (Matched {len(jd_matched_skills or [])}/{len(jd_matched_skills or []) + len(jd_missing_skills or [])} required skills)]."
+
+    return {
+        "role_name": r_name,
+        "score": final_score,
+        "eligibility_status": eligibility_status,
+        "ai_insights": insights,
+        "missing_skills": combined_missing[:12],
+    }
+
+
 def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", file_name=""):
     """
     Multi-Dimensional Intelligent Candidate Evaluation:
@@ -152,7 +241,7 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
     2. Dynamically trains AI with discovered skills from Resume and JD.
     3. Evaluates against specific Job Role requirements (Primary & Secondary skills).
     4. Evaluates optional Job Description match (JD skills vs Candidate skills).
-    5. Calculates nuanced, non-inflated score with realistic gap penalties.
+    5. Computes score across all available roles in the domain for instant role switching.
     """
     seed_skills_if_empty()
 
@@ -187,43 +276,7 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
                 category_breakdown[cat] = []
             category_breakdown[cat].append(skill_name)
 
-    # Step 5: Evaluate against selected Job Role
-    role_primary = [s.lower() for s in role.get("primary_skills", [])]
-    role_secondary = [s.lower() for s in role.get("secondary_skills", [])]
-
-    role_primary_matched = [s for s in role_primary if s in matched_skills]
-    role_secondary_matched = [s for s in role_secondary if s in matched_skills]
-
-    role_primary_missing = [s for s in role_primary if s not in matched_skills]
-    role_secondary_missing = [s for s in role_secondary if s not in matched_skills]
-
-    # Calculate Role Benchmark Score
-    if normalized_domain == "IT":
-        # Primary skills (60 max): need at least 65% of primary skills for full primary score
-        primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.65, 1)
-        primary_pts = min(primary_ratio * 60.0, 60.0)
-
-        # Secondary skills (25 max)
-        sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
-        sec_pts = min(sec_ratio * 25.0, 25.0)
-
-        # Software fundamentals & tool hygiene (15 max)
-        fundamentals = ['git', 'github', 'docker', 'unit testing', 'sql', 'rest api', 'linux']
-        found_fund = sum(1 for f in fundamentals if f in matched_skills)
-        fund_pts = min(found_fund * 3.0, 15.0)
-
-        role_benchmark_score = round(min(primary_pts + sec_pts + fund_pts, 100.0), 1)
-    else:
-        # Non-IT role benchmark
-        primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.6, 1)
-        primary_pts = min(primary_ratio * 70.0, 70.0)
-
-        sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
-        sec_pts = min(sec_ratio * 30.0, 30.0)
-
-        role_benchmark_score = round(min(primary_pts + sec_pts, 100.0), 1)
-
-    # Step 6: Process Optional Job Description (JD)
+    # Step 5: Process Optional Job Description (JD)
     jd_score = None
     jd_matched_skills = []
     jd_missing_skills = []
@@ -233,10 +286,8 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
 
     if has_jd:
         jd_text_lower = job_description.lower()
-        # Learn from Job Description
         newly_discovered_jd = discover_and_learn_new_skills(job_description, domain=normalized_domain)
 
-        # Identify required skills in the JD
         jd_required_skills = []
         for skill_obj in Skill.objects.filter(domain=normalized_domain):
             s_name = skill_obj.name.lower()
@@ -249,57 +300,25 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
             jd_matched_skills = [s for s in jd_required_skills if s in matched_skills]
             jd_missing_skills = [s for s in jd_required_skills if s not in matched_skills]
             jd_score = round((len(jd_matched_skills) / len(jd_required_skills)) * 100.0, 1)
-            # Weighted Composite: 60% JD alignment + 40% Role benchmark
-            final_score = round((0.60 * jd_score) + (0.40 * role_benchmark_score), 1)
-        else:
-            # JD had no recognized skill keywords, rely on role benchmark
-            jd_score = role_benchmark_score
-            final_score = role_benchmark_score
-    else:
-        final_score = role_benchmark_score
 
-    final_score = max(0.0, min(100.0, final_score))
+    # Step 6: Evaluate against all available roles in this domain for instant switching
+    all_roles_evaluations = {}
+    domain_roles = JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"])
+    for r in domain_roles:
+        single_eval = compute_single_role_evaluation(
+            r=r,
+            normalized_domain=normalized_domain,
+            matched_skills=matched_skills,
+            has_jd=has_jd,
+            jd_score=jd_score,
+            jd_matched_skills=jd_matched_skills,
+            jd_missing_skills=jd_missing_skills,
+            candidate_name=candidate_name
+        )
+        all_roles_evaluations[r["name"]] = single_eval
 
-    # Compile missing skills for UI display (prioritizing role primary & JD missing)
-    combined_missing = []
-    if has_jd and jd_missing_skills:
-        combined_missing.extend(jd_missing_skills[:6])
-    for s in role_primary_missing:
-        if s not in combined_missing:
-            combined_missing.append(s)
-    for s in role_secondary_missing:
-        if s not in combined_missing and len(combined_missing) < 10:
-            combined_missing.append(s)
-
-    # Eligibility Status & Detailed Recruiter AI Insights
-    if final_score >= 80:
-        eligibility_status = f"Highly Eligible ({resolved_role_name})"
-        insights = (
-            f"Hiii {candidate_name}! Your profile shows outstanding readiness for the {resolved_role_name} role "
-            f"with a {final_score}% match score. Verified core competencies across primary role skills."
-        )
-    elif final_score >= 60:
-        eligibility_status = f"Eligible for {resolved_role_name}"
-        gap_note = f" Upskilling in {', '.join(combined_missing[:2])} will elevate your ranking." if combined_missing else ""
-        insights = (
-            f"Hiii {candidate_name}! Good foundational match ({final_score}%) for {resolved_role_name}.{gap_note}"
-        )
-    elif final_score >= 40:
-        eligibility_status = "Partially Eligible (Needs Upskilling)"
-        missing_preview = ", ".join(combined_missing[:3]) if combined_missing else "critical technologies"
-        insights = (
-            f"Hiii {candidate_name}! Your resume achieves a {final_score}% match for {resolved_role_name}. "
-            f"To meet industry benchmarks, focus on acquiring: {missing_preview}."
-        )
-    else:
-        eligibility_status = f"Not Eligible for {resolved_role_name}"
-        insights = (
-            f"Hiii {candidate_name}! Limited alignment ({final_score}%) for the {resolved_role_name} position. "
-            f"Candidate profile currently lacks required core skills."
-        )
-
-    if has_jd and jd_score is not None:
-        insights += f" [Job Description Alignment: {jd_score}% (Matched {len(jd_matched_skills)}/{len(jd_matched_skills) + len(jd_missing_skills)} required skills)]."
+    # Selected role evaluation
+    active_eval = all_roles_evaluations.get(resolved_role_name, list(all_roles_evaluations.values())[0])
 
     # Update AI Engine Stats
     stats, _ = AIEngineStats.objects.get_or_create(id=1)
@@ -313,16 +332,17 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
     return {
         "candidate_name": candidate_name,
         "role_name": resolved_role_name,
-        "score": final_score,
-        "eligibility_status": eligibility_status,
+        "score": active_eval["score"],
+        "eligibility_status": active_eval["eligibility_status"],
         "matched_skills": matched_skills,
-        "missing_skills": combined_missing[:12],
+        "missing_skills": active_eval["missing_skills"],
         "category_breakdown": category_breakdown,
-        "ai_insights": insights,
+        "ai_insights": active_eval["ai_insights"],
         "job_description": job_description if has_jd else "",
         "jd_score": jd_score,
         "jd_matched_skills": jd_matched_skills,
         "jd_missing_skills": jd_missing_skills,
+        "all_roles_evaluations": all_roles_evaluations,
         "newly_discovered_skills": list(set(newly_discovered_resume + newly_discovered_jd)),
         "total_skills_known": stats.total_skills_known,
         "ai_learned_count": stats.auto_learned_skills_count,
