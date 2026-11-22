@@ -1,32 +1,16 @@
-import React, { useState } from "react";
+import React from "react";
 
 function Result({ result }) {
-  const [activeRoleName, setActiveRoleName] = useState(result?.role_name || "");
-
   if (!result) return null;
 
   const candidateName = result.candidate_name || "Candidate";
-  const allRolesEvaluations = result.all_roles_evaluations || {};
-
-  // If user switched role, get that role's data; otherwise use default result data
-  const currentRoleData =
-    (activeRoleName && allRolesEvaluations[activeRoleName]) || {
-      role_name: result.role_name || "Software Engineer",
-      score: result.score || 0,
-      eligibility_status: result.eligibility_status,
-      ai_insights: result.ai_insights,
-      matched_skills: result.matched_skills || [],
-      missing_skills: result.missing_skills || [],
-      irrelevant_skills: result.irrelevant_skills || [],
-    };
-
-  const displayRoleName = currentRoleData.role_name || result.role_name || "Software Engineer";
-  const score = currentRoleData.score ?? result.score ?? 0;
-  const status = currentRoleData.eligibility_status || result.eligibility_status || (score >= 70 ? "Eligible" : "Needs Upskilling");
-  const aiInsights = currentRoleData.ai_insights || result.ai_insights;
-  const matchedSkills = currentRoleData.matched_skills || result.matched_skills || [];
-  const missingSkills = currentRoleData.missing_skills || result.missing_skills || [];
-  const irrelevantSkills = currentRoleData.irrelevant_skills || result.irrelevant_skills || [];
+  const displayRoleName = result.role_name || "Software Engineer";
+  const score = result.score ?? 0;
+  const status = result.eligibility_status || (score >= 70 ? "Eligible" : "Needs Upskilling");
+  const aiInsights = result.ai_insights;
+  const matchedSkills = result.matched_skills || [];
+  const missingSkills = result.missing_skills || [];
+  const irrelevantSkills = result.irrelevant_skills || [];
   const newlyLearned = result.newly_discovered_skills || [];
 
   let statusClass = "status-low";
@@ -48,8 +32,6 @@ function Result({ result }) {
     result.jd_score !== undefined &&
     result.job_description &&
     result.job_description.trim().length > 0;
-
-  const rolesAvailable = Object.keys(allRolesEvaluations);
 
   return (
     <div className="result-card">
@@ -87,36 +69,7 @@ function Result({ result }) {
         </div>
       </div>
 
-      {/* 2. Interactive Role Switcher Options Bar (if multi-role domain) */}
-      {rolesAvailable.length > 1 && (
-        <div className="role-switcher-card">
-          <div className="role-switcher-header">
-            <span className="switcher-icon">🎯</span>
-            <strong>Compare Match Across Other Roles:</strong>
-            <span className="switcher-hint">(Click any role to see instant score & gap analysis)</span>
-          </div>
-          <div className="role-switcher-chips">
-            {rolesAvailable.map((rName) => {
-              const roleEval = allRolesEvaluations[rName];
-              const isSelected = (activeRoleName || result.role_name) === rName;
-              const roleScore = roleEval?.score ?? 0;
-              return (
-                <button
-                  key={rName}
-                  type="button"
-                  className={`role-switch-btn ${isSelected ? "active" : ""}`}
-                  onClick={() => setActiveRoleName(rName)}
-                >
-                  <span className="role-switch-name">{rName}</span>
-                  <span className="role-switch-score">{roleScore}%</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 3. Main Eligibility Verdict Banner */}
+      {/* 2. Main Eligibility Verdict Banner */}
       <div className={`eligibility-banner ${statusClass}`}>
         <span className="verdict-icon">{statusIcon}</span>
         <div className="verdict-content">
@@ -128,7 +81,7 @@ function Result({ result }) {
         </div>
       </div>
 
-      {/* 4. Job Description Match Card (If JD was provided) */}
+      {/* 3. Job Description Match Card (If JD was provided) */}
       {hasJdAnalysis && (
         <div className="jd-results-card">
           <div className="jd-results-header">
@@ -183,7 +136,7 @@ function Result({ result }) {
         </div>
       )}
 
-      {/* 5. Clean 3-Box Skill Analysis (Matched, Missing, Irrelevant) */}
+      {/* 4. Clean 3-Box Skill Analysis (Matched, Missing, Irrelevant) */}
       <div className="skills-three-box-container">
         <div className="skills-three-box-grid">
           {/* Box 1: Matched / Verified Skills (Green) */}
@@ -258,7 +211,7 @@ function Result({ result }) {
         </div>
       </div>
 
-      {/* 6. AI Recruiter Analysis & Summary */}
+      {/* 5. AI Recruiter Analysis & Summary */}
       {aiInsights && (
         <div className="ai-insights-box">
           <div className="ai-insights-header">
@@ -269,7 +222,7 @@ function Result({ result }) {
         </div>
       )}
 
-      {/* 7. AI Auto-Learning Discovery Notification */}
+      {/* 6. AI Auto-Learning Discovery Notification */}
       {newlyLearned.length > 0 && (
         <div className="ai-learned-alert">
           <span className="ai-learned-icon">🤖</span>
