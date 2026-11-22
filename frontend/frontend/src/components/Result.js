@@ -1,25 +1,6 @@
-import React, { useState, useEffect } from "react";
-import avatarImg from "../avatar.png";
+import React from "react";
 
 function Result({ result }) {
-  const [isScrolledDown, setIsScrolledDown] = useState(false);
-  const [jumpKey, setJumpKey] = useState(0);
-
-  // Track window scroll to trigger dynamic mascot jump down
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY > 260 && !isScrolledDown) {
-        setIsScrolledDown(true);
-      } else if (currentScrollY <= 200 && isScrolledDown) {
-        setIsScrolledDown(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isScrolledDown]);
-
   if (!result) return null;
 
   const candidateName = result.candidate_name || "Candidate";
@@ -31,18 +12,6 @@ function Result({ result }) {
   const missingSkills = result.missing_skills || [];
   const irrelevantSkills = result.irrelevant_skills || [];
   const newlyLearned = result.newly_discovered_skills || [];
-
-  // Check if candidate is eligible (score >= 70 or explicitly eligible)
-  const isEligible =
-    (typeof status === "string" &&
-      status.toLowerCase().includes("eligible") &&
-      !status.toLowerCase().includes("not eligible") &&
-      !status.toLowerCase().includes("not_eligible")) ||
-    score >= 70;
-
-  const handleMascotClick = () => {
-    setJumpKey((prev) => prev + 1);
-  };
 
   let statusClass = "status-low";
   let statusIcon = "⚠️";
@@ -66,7 +35,7 @@ function Result({ result }) {
 
   return (
     <div className="result-card">
-      {/* 1. Corporate & Premium Candidate Greeting Banner with Animated Mascot */}
+      {/* 1. Corporate & Premium Candidate Greeting Banner */}
       <div className="candidate-greeting-banner">
         <div className="banner-glow-orb"></div>
 
@@ -103,62 +72,10 @@ function Result({ result }) {
           </div>
         </div>
 
-        {/* Right Section: Score KPI Card & 3D Interactive Mascot */}
-        <div className="greeting-right-group">
-          <div className={`score-badge ${statusClass}`}>
-            <div className="score-badge-content">
-              <span className="score-num">{score}%</span>
-              <span className="score-label">MATCH SCORE</span>
-            </div>
-          </div>
-
-          {/* Animated Mascot Companion (Happy on Eligible, Sad on Not Eligible, Jumps on Scroll) */}
-          <div
-            className={`mascot-widget ${isEligible ? "mood-happy" : "mood-sad"} ${
-              isScrolledDown ? "mascot-jumped-down" : ""
-            }`}
-            onClick={handleMascotClick}
-            title={
-              isEligible
-                ? "🎉 You are Eligible! Click to make me celebrate!"
-                : "💪 Upskilling Needed! Click for motivation!"
-            }
-          >
-            {/* Mascot Speech Bubble */}
-            <div className="mascot-speech-bubble">
-              {isEligible ? (
-                <span>🎉 <strong>Awesome!</strong> You're Eligible! 🚀</span>
-              ) : (
-                <span>💪 <strong>Keep pushing!</strong> Upskill & crack it! 🎯</span>
-              )}
-            </div>
-
-            {/* Mascot Card Avatar Frame */}
-            <div className="mascot-frame" key={jumpKey}>
-              <img
-                src={avatarImg}
-                alt="AI Career Mascot"
-                className={`mascot-img ${isEligible ? "img-happy" : "img-sad"}`}
-              />
-
-              {/* Emotion Visual FX */}
-              {isEligible ? (
-                <div className="fx-happy-stars">
-                  <span className="star-item star-1">✨</span>
-                  <span className="star-item star-2">🌟</span>
-                  <span className="star-item star-3">⭐</span>
-                </div>
-              ) : (
-                <div className="fx-sad-tears">
-                  <span className="tear-drop">💧</span>
-                </div>
-              )}
-
-              {/* Status Ribbon Tag */}
-              <div className={`mascot-status-tag ${isEligible ? "tag-eligible" : "tag-upskill"}`}>
-                {isEligible ? "✓ Eligible" : "⚠ Upskill"}
-              </div>
-            </div>
+        <div className={`score-badge ${statusClass}`}>
+          <div className="score-badge-content">
+            <span className="score-num">{score}%</span>
+            <span className="score-label">MATCH SCORE</span>
           </div>
         </div>
       </div>

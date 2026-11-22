@@ -154,12 +154,13 @@ function App() {
         </div>
 
         <div className="header-actions">
-          {/* Real-time AI Self-Learning Engine Badge */}
-          <div className="ai-status-pill" title="AI actively learns and indexes new technical skills from uploaded resumes and JDs">
+          {/* Real-time AI Status Badge */}
+          <div
+            className="ai-status-pill"
+            title={`AI Engine Active • ${aiStats.total_skills_known}+ skills indexed (${aiStats.auto_learned_skills_count} auto-learned)`}
+          >
             <span className="pulse-dot"></span>
-            <span className="ai-pill-text">
-              🧠 AI Active: <strong>{aiStats.total_skills_known}+</strong> Skills ({aiStats.auto_learned_skills_count} Learned)
-            </span>
+            <span className="ai-pill-text">🧠 AI Active</span>
           </div>
 
           <button
