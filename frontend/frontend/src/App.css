@@ -31,6 +31,7 @@ html {
   overflow-x: hidden;
   width: 100%;
   max-width: 100vw;
+  box-sizing: border-box;
 }
 
 body {
@@ -59,6 +60,17 @@ body.has-result {
   justify-content: flex-start;
 }
 
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
 .app-layout {
   width: 100%;
   max-width: 860px;
@@ -68,6 +80,7 @@ body.has-result {
   flex-direction: column;
   gap: 20px;
   box-sizing: border-box;
+  overflow-x: hidden;
   animation: appEntrance 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -779,9 +792,14 @@ select:focus {
 .history-card {
   background: var(--card-bg);
   border-radius: var(--radius-card);
-  padding: clamp(16px, 4vw, 24px);
+  padding: clamp(14px, 3.5vw, 24px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   animation: fadeIn 0.25s ease-in;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .history-header {
@@ -817,10 +835,13 @@ select:focus {
 
 .history-table-wrapper {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border-radius: 8px;
   border: 1px solid var(--border-color);
+  box-sizing: border-box;
 }
 
 .history-table {
@@ -1057,79 +1078,6 @@ select:focus {
     transform: scale(1) translateY(0);
   }
 }
-
-/* ==========================================================================
-   Responsive Breakpoints
-   ========================================================================== */
-
-/* Tablets & Small Laptops (<= 768px) */
-@media (max-width: 768px) {
-  body {
-    padding: 16px 12px;
-  }
-
-  .skills-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-}
-
-/* Mobile Phones (<= 600px) */
-@media (max-width: 600px) {
-  body {
-    padding: 12px 8px;
-  }
-
-  .app-header {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-    padding: 16px;
-    gap: 12px;
-  }
-
-  .brand {
-    justify-content: center;
-  }
-
-  .history-toggle-btn {
-    width: 100%;
-    text-align: center;
-  }
-
-  .result-header {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 12px;
-  }
-
-  .score-badge {
-    width: 100%;
-    max-width: 200px;
-  }
-
-  .history-header {
-    flex-wrap: wrap;
-  }
-}
-
-/* Extra Small Phones (<= 380px) */
-@media (max-width: 380px) {
-  .modal-actions {
-    flex-direction: column-reverse;
-  }
-
-  .modal-btn-cancel,
-  .modal-btn-confirm {
-    width: 100%;
-  }
-
-  .dropzone {
-    padding: 16px 10px;
-  }
-}
-
 
 /* ==========================================================================
    AI Knowledge Engine & Eligibility UI Styles
@@ -2523,7 +2471,7 @@ select:focus {
 /* Mobile Devices (<= 640px) */
 @media (max-width: 640px) {
   body {
-    padding: 14px 12px;
+    padding: 14px 14px;
   }
 
   body.is-starting {
@@ -2541,10 +2489,9 @@ select:focus {
     gap: 14px;
     width: 100%;
     max-width: 100%;
-  }
-
-  .app-layout.starting-view {
-    margin: auto 0;
+    margin: 0 auto;
+    box-sizing: border-box;
+    min-width: 0;
   }
 
   /* Header Mobile */
@@ -2554,6 +2501,11 @@ select:focus {
     text-align: center;
     padding: 14px;
     gap: 12px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   .brand {
@@ -2580,8 +2532,13 @@ select:focus {
 
   /* Form Card Mobile */
   .form-card {
-    padding: 16px 12px;
+    padding: 16px 14px;
     gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   .form-options-row {
@@ -2626,6 +2583,11 @@ select:focus {
     gap: 14px;
     padding: 16px 14px;
     border-radius: 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   .banner-glow-orb {
@@ -2671,17 +2633,30 @@ select:focus {
     align-items: flex-start;
     gap: 8px;
     padding: 12px 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   /* Result Card Mobile */
   .result-card {
-    padding: 16px 12px;
+    padding: 16px 14px;
     gap: 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
   }
 
   /* JD Results Mobile */
   .jd-results-card {
     padding: 14px 12px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .jd-results-header {
@@ -2707,7 +2682,7 @@ select:focus {
   .modal-box.modal-role-picker,
   .modal-box.modal-jd-picker {
     width: 96%;
-    padding: 16px 12px;
+    padding: 16px 14px;
     max-height: 92vh;
     box-sizing: border-box;
   }
@@ -2721,7 +2696,16 @@ select:focus {
     font-size: 1.05rem;
   }
 
-  /* History Header Mobile */
+  /* History Card Mobile */
+  .history-card {
+    padding: 14px 12px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
   .history-header {
     flex-direction: column;
     align-items: stretch;
@@ -2732,17 +2716,24 @@ select:focus {
     width: 100%;
     text-align: center;
   }
+
+  .app-footer p {
+    font-size: 0.78rem;
+    padding: 0 6px;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
 }
 
 /* Extra Small Phones (<= 400px) */
 @media (max-width: 400px) {
   body {
-    padding: 10px 6px;
+    padding: 12px 12px;
   }
 
   .form-card,
   .result-card {
-    padding: 14px 10px;
+    padding: 14px 12px;
   }
 
   .role-btn-name {
@@ -2769,4 +2760,68 @@ select:focus {
   .modal-btn-confirm {
     width: 100%;
   }
+}
+
+/* Custom Other Role Input in Modal */
+.modal-custom-role-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.modal-custom-role-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.modal-custom-role-input-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.modal-custom-role-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  outline: none;
+  font-family: inherit;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.modal-custom-role-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.modal-custom-role-btn {
+  padding: 10px 16px;
+  background: var(--primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.modal-custom-role-btn:hover {
+  background: var(--primary-hover);
 }

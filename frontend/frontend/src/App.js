@@ -4,7 +4,7 @@ import ResumeForm, { DEFAULT_ROLES } from "./components/ResumeForm";
 import Result from "./components/Result";
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || (
-  typeof window !== "undefined" && (window.location.port === "3000" || window.location.hostname === "localhost")
+  typeof window !== "undefined" && window.location.port === "3000"
     ? "http://127.0.0.1:8000/api"
     : "/api"
 );
@@ -36,6 +36,7 @@ function App() {
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  // eslint-disable-next-line no-unused-vars
   const [aiStats, setAiStats] = useState({
     total_skills_known: 100,
     auto_learned_skills_count: 0,
@@ -210,7 +211,7 @@ function App() {
           {/* Real-time AI Status Badge */}
           <div
             className="ai-status-pill"
-            title={`AI Engine Active • ${aiStats.total_skills_known}+ skills indexed (${aiStats.auto_learned_skills_count} auto-learned)`}
+            title="AI Screening Engine Active"
           >
             <span className="pulse-dot"></span>
             <span className="ai-pill-text">🧠 AI Active</span>

@@ -2,19 +2,87 @@ import re
 from .models import Skill, AIEngineStats
 from .skills_data import INITIAL_SKILLS, JOB_ROLES
 
-STOP_WORDS = {
-    "and", "the", "with", "for", "from", "using", "project", "developed", "experience",
-    "working", "skills", "technologies", "tools", "years", "knowledge", "proficient",
-    "good", "strong", "system", "responsible", "created", "built", "managed", "implemented",
-    "software", "engineer", "developer", "resume", "summary", "education", "experience",
-    "university", "college", "degree", "bachelor", "master", "course", "certified",
-    "contact", "phone", "email", "address", "india", "date", "year", "name", "about"
+EXCLUDED_NON_SKILLS = {
+    # Locations, cities, states, countries, work modes
+    "chennai", "bangalore", "bengaluru", "hyderabad", "secunderabad", "pune", "mumbai", "bombay",
+    "delhi", "new delhi", "ncr", "noida", "greater noida", "gurgaon", "gurugram", "kolkata", "calcutta",
+    "coimbatore", "kochi", "cochin", "trivandrum", "thiruvananthapuram", "ahmedabad", "jaipur",
+    "chandigarh", "indore", "madurai", "trichy", "tiruchirappalli", "salem", "tirunelveli", "erode",
+    "vellore", "pondicherry", "puducherry", "goa", "vizag", "visakhapatnam", "vijayawada", "mysore",
+    "mysuru", "mangalore", "mangaluru", "surat", "nagpur", "lucknow", "kanpur", "bhopal", "patna",
+    "vadodara", "ghaziabad", "ludhiana", "agra", "nashik", "faridabad", "meerut", "rajkot", "varanasi",
+    "srinagar", "aurangabad", "dhanbad", "amritsar", "navi mumbai", "allahabad", "prayagraj", "howrah",
+    "jabalpur", "gwalior", "jodhpur", "raipur", "kota", "guwahati", "solapur", "hubli", "dharwad",
+    "bareilly", "moradabad", "tiruppur", "tirupur", "thiruvarur", "thanjavur", "dindigul", "tamil nadu",
+    "tamilnadu", "karnataka", "telangana", "andhra pradesh", "maharashtra", "kerala", "gujarat",
+    "rajasthan", "punjab", "haryana", "uttar pradesh", "west bengal", "odisha", "bihar", "madhya pradesh",
+    "india", "usa", "us", "united states", "america", "uk", "united kingdom", "london", "britain",
+    "canada", "toronto", "vancouver", "australia", "sydney", "melbourne", "germany", "berlin",
+    "munich", "france", "paris", "netherlands", "amsterdam", "singapore", "dubai", "uae",
+    "united arab emirates", "abu dhabi", "saudi arabia", "qatar", "doha", "kuwait", "bahrain",
+    "oman", "ireland", "dublin", "sweden", "stockholm", "switzerland", "zurich", "new zealand",
+    "europe", "asia", "middle east", "worldwide", "global", "remote", "hybrid", "on-site", "onsite",
+    "wfh", "work from home", "work from office", "wfo", "in-office", "offshore", "onshore",
+    "location", "locations", "city", "cities", "state", "states", "country", "countries", "address",
+    "pincode", "zip code", "relocation", "relocate",
+
+    # HR, hiring, and recruitment boilerplate
+    "experience", "exp", "years", "yrs", "year", "yr", "months", "month", "days", "day", "duration",
+    "4 months", "15 days", "notice period", "immediate", "immediate joiner", "immediate joiners", "joiner",
+    "joiners", "joining", "salary", "ctc", "lpa", "per annum", "stipend", "compensation", "benefits",
+    "perks", "shift", "shifts", "day shift", "night shift", "full time", "full-time", "part time",
+    "part-time", "contract", "contractual", "permanent", "temporary", "freelance", "internship",
+    "intern", "trainee", "fresher", "freshers", "junior", "mid-level", "senior", "lead", "principal",
+    "executive", "candidate", "candidates", "applicant", "applicants", "job", "jobs", "role", "roles",
+    "position", "positions", "vacancy", "vacancies", "opening", "openings", "hiring", "hire", "recruiter",
+    "recruitment", "company", "client", "organization", "firm", "department", "team", "responsibilities",
+    "responsibility", "requirements", "requirement", "description", "overview", "summary", "qualifications",
+    "qualification", "criteria", "eligibility", "benchmark", "minimum", "maximum", "min", "max",
+    "must have", "good to have", "nice to have", "required", "preferred", "mandatory", "optional",
+    "bachelor", "bachelors", "master", "masters", "degree", "graduate", "graduation", "post graduate",
+    "b.tech", "m.tech", "btech", "mtech", "b.e", "m.e", "be", "me", "bca", "mca", "bsc", "msc", "mba",
+    "diploma", "school", "college", "university", "male", "female", "gender", "age", "resume", "cv",
+    "profile", "contact", "phone", "mobile", "email", "mail", "interview", "assessment",
+
+    # General English non-skill stop words
+    "and", "the", "with", "for", "from", "using", "into", "over", "under", "between", "through",
+    "during", "before", "after", "above", "below", "about", "against", "within", "without",
+    "project", "developed", "working", "knowledge", "proficient", "good", "strong", "excellent",
+    "system", "responsible", "created", "built", "managed", "implemented", "written", "workflow",
+    "ability", "able", "proven", "track record", "hands-on", "daily", "routine", "tasks", "duties"
 }
+
+STOP_WORDS = EXCLUDED_NON_SKILLS
+
+
+def is_valid_skill(name):
+    """
+    Strict validation to ensure only legitimate technical and domain skills
+    are recognized or learned. Filters out locations, recruitment boilerplate,
+    time durations, and stop words.
+    """
+    if not name:
+        return False
+    clean = name.strip().lower()
+    if len(clean) < 2 or len(clean) > 35:
+        return False
+    if clean in EXCLUDED_NON_SKILLS:
+        return False
+    # Filter numeric / duration patterns like '3 years', '4 months', '15 days'
+    if re.search(r'^\d+\s*(?:years?|yrs?|months?|days?|lpa|ctc)?$', clean):
+        return False
+    if re.search(r'^(?:location|experience|notice\s*period|immediate|salary|ctc)\b', clean):
+        return False
+    # Reject strings containing major location words
+    for loc in ["chennai", "bangalore", "bengaluru", "hyderabad", "pune", "mumbai", "delhi", "noida", "gurgaon", "coimbatore", "remote", "hybrid", "onsite"]:
+        if loc in clean.split():
+            return False
+    return True
 
 
 def seed_skills_if_empty():
     """
-    Ensure the Skill table is populated with initial skill data.
+    Ensure the Skill table is populated with initial skill data and cleaned of invalid tokens.
     """
     if Skill.objects.count() == 0:
         skill_objects = [
@@ -27,8 +95,14 @@ def seed_skills_if_empty():
                 frequency_count=10
             )
             for item in INITIAL_SKILLS
+            if is_valid_skill(item["name"])
         ]
         Skill.objects.bulk_create(skill_objects, ignore_conflicts=True)
+
+    # Prune any historically learned locations, boilerplate, or invalid tokens
+    for s in Skill.objects.all():
+        if not is_valid_skill(s.name):
+            s.delete()
 
     stats, _ = AIEngineStats.objects.get_or_create(id=1)
     stats.total_skills_known = Skill.objects.count()
@@ -92,6 +166,7 @@ def discover_and_learn_new_skills(raw_text, domain="IT"):
     Self-Learning AI Subsystem:
     Scans text (resume or JD) for newly emerging technical keywords and libraries.
     Automatically indexes them into the database so the AI grows smarter with every run.
+    Strictly filters out locations, cities, recruitment boilerplate, and stop words.
     """
     pattern = r'(?:skills|technologies|tech stack|tools|frameworks|libraries|competencies|proficient with|knowledge of|requirements)[:\s\-]+([^\n\r\.\;]{10,250})'
     matches = re.findall(pattern, raw_text, re.IGNORECASE)
@@ -102,11 +177,13 @@ def discover_and_learn_new_skills(raw_text, domain="IT"):
         for token in tokens:
             cleaned = token.strip().lower()
             cleaned = re.sub(r'[^a-zA-Z0-9\+\#\.\- ]', '', cleaned).strip()
-            if 2 <= len(cleaned) <= 30 and cleaned not in STOP_WORDS and not cleaned.isdigit():
+            if is_valid_skill(cleaned):
                 extracted_tokens.append(cleaned)
 
     newly_learned = []
     for token in set(extracted_tokens):
+        if not is_valid_skill(token):
+            continue
         existing = Skill.objects.filter(name=token).first()
         if existing:
             existing.frequency_count += 1
@@ -126,9 +203,84 @@ def discover_and_learn_new_skills(raw_text, domain="IT"):
     return newly_learned
 
 
+def build_custom_role_definition(role_name, normalized_domain):
+    """
+    Dynamically constructs a tailored evaluation benchmark for a user-specified
+    custom or 'Others' job role title (e.g., 'DevOps Engineer', 'Flutter Developer',
+    'Graphic Designer', 'HR Recruiter', 'Data Analyst').
+    """
+    clean_target = str(role_name).strip()
+    role_lower = clean_target.lower()
+
+    # Pre-mapped domain competencies for common specialized roles
+    role_keyword_map = {
+        "devops": ["docker", "kubernetes", "ci/cd", "jenkins", "aws", "terraform", "linux", "git", "ansible", "bash", "monitoring"],
+        "cloud": ["aws", "azure", "google cloud platform", "docker", "kubernetes", "terraform", "microservices", "linux"],
+        "flutter": ["flutter", "dart", "mobile development", "android", "ios", "rest api", "firebase", "state management", "git"],
+        "android": ["android", "kotlin", "java", "mobile development", "rest api", "sqlite", "git", "xml"],
+        "ios": ["ios", "swift", "objective-c", "mobile development", "rest api", "xcode", "git", "cocoapods"],
+        "frontend": ["react", "javascript", "typescript", "html5", "css3", "next.js", "tailwind css", "redux", "git", "rest api"],
+        "ui": ["figma", "ui/ux design", "wireframing", "prototyping", "adobe xd", "user research", "responsive design", "css3"],
+        "ux": ["figma", "ui/ux design", "wireframing", "prototyping", "user research", "usability testing", "adobe xd"],
+        "design": ["figma", "ui/ux design", "wireframing", "prototyping", "adobe photoshop", "adobe illustrator", "graphic design"],
+        "python": ["python", "django", "flask", "fastapi", "sql", "postgresql", "rest api", "docker", "git"],
+        "qa": ["manual testing", "automation testing", "selenium", "cypress", "unit testing", "test cases", "jira", "api testing"],
+        "test": ["manual testing", "automation testing", "selenium", "test cases", "unit testing", "jira", "postman"],
+        "data analyst": ["sql", "python", "power bi", "tableau", "excel", "data analysis", "data visualization", "pandas"],
+        "data scien": ["python", "machine learning", "deep learning", "sql", "pandas", "numpy", "scikit-learn", "data analysis"],
+        "marketing": ["digital marketing", "seo", "sem", "social media marketing", "google analytics", "content marketing", "lead generation"],
+        "hr": ["talent acquisition", "screening", "sourcing", "employee engagement", "hr operations", "onboarding", "payroll", "interviewing"],
+        "recruit": ["talent acquisition", "technical recruitment", "sourcing", "screening", "headhunting", "onboarding", "ats"],
+        "sales": ["sales pipeline", "lead generation", "crm", "b2b sales", "client acquisition", "negotiation", "relationship management"],
+        "account": ["accounting", "financial reporting", "tally", "taxation", "gst", "auditing", "excel", "budgeting"],
+        "finance": ["financial analysis", "accounting", "financial modeling", "budgeting", "excel", "forecasting", "variance analysis"]
+    }
+
+    matched_kw_skills = []
+    for kw, skills in role_keyword_map.items():
+        if kw in role_lower:
+            matched_kw_skills.extend(skills)
+
+    domain_skills_qs = Skill.objects.filter(domain=normalized_domain)
+    db_skills = [s.name.lower() for s in domain_skills_qs if is_valid_skill(s.name)]
+
+    role_words = [w for w in re.findall(r'[a-zA-Z]+', role_lower) if len(w) > 2 and w not in ["developer", "engineer", "specialist", "manager", "lead", "analyst", "officer"]]
+    additional_matched = []
+    for s in db_skills:
+        if any(w in s for w in role_words):
+            additional_matched.append(s)
+
+    combined_pool = []
+    for s in matched_kw_skills + additional_matched:
+        if s not in combined_pool and is_valid_skill(s):
+            combined_pool.append(s)
+
+    # Fallback to domain foundational skills if pool is small
+    if len(combined_pool) < 8:
+        for s in db_skills[:14]:
+            if s not in combined_pool:
+                combined_pool.append(s)
+
+    primary = combined_pool[:7]
+    secondary = combined_pool[7:14]
+
+    slug = re.sub(r'[^a-z0-9]+', '-', role_lower).strip('-') or 'custom-role'
+
+    return {
+        "id": f"custom-{slug}",
+        "name": clean_target.title(),
+        "icon": "🎯",
+        "desc": f"Custom screening criteria tailored for {clean_target.title()}",
+        "primary_skills": primary,
+        "secondary_skills": secondary,
+        "is_custom": True
+    }
+
+
 def get_role_definition(job_type, role_identifier=""):
     """
     Finds the matching role definition from JOB_ROLES by ID or name.
+    Falls back to building a custom role definition if role_identifier is custom.
     """
     normalized_domain = "IT" if str(job_type).strip().upper() in ["IT", "SOFTWARE", "TECH"] else "NON_IT"
     roles_list = JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"])
@@ -138,6 +290,9 @@ def get_role_definition(job_type, role_identifier=""):
         for r in roles_list:
             if r["id"].lower() == clean_target or r["name"].lower() == clean_target:
                 return r
+
+        # Custom / Other Role entered by user!
+        return build_custom_role_definition(role_identifier, normalized_domain)
 
     return roles_list[0]
 
@@ -310,7 +465,9 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
 
         jd_required_skills = []
         for skill_obj in Skill.objects.all():
-            s_name = skill_obj.name.lower()
+            s_name = skill_obj.name.lower().strip()
+            if not is_valid_skill(s_name):
+                continue
             regex_pat = rf"(?<![a-zA-Z0-9_]){re.escape(s_name)}(?![a-zA-Z0-9_])"
             if re.search(regex_pat, jd_text_lower):
                 if s_name not in jd_required_skills:
@@ -368,12 +525,15 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
         all_roles_evaluations = {}
 
     else:
-        # Standard Role Benchmark (IT or Non-IT)
+        # Standard Role Benchmark (IT or Non-IT) or Custom Role
         role = get_role_definition(normalized_domain, role_name)
         resolved_role_name = role["name"]
 
         all_roles_evaluations = {}
-        domain_roles = JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"])
+        domain_roles = list(JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"]))
+        if role.get("is_custom"):
+            domain_roles.insert(0, role)
+
         for r in domain_roles:
             single_eval = compute_single_role_evaluation(
                 r=r,

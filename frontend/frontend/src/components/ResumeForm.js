@@ -75,6 +75,8 @@ function ResumeForm({
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [showJdModal, setShowJdModal] = useState(false);
   const [tempJdText, setTempJdText] = useState(jobDescription || "");
+  const [customRoleInput, setCustomRoleInput] = useState("");
+  const [isCustomMode, setIsCustomMode] = useState(false);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -395,13 +397,16 @@ function ResumeForm({
 
             <div className="modal-roles-grid">
               {rolesList.map((r) => {
-                const isSelected = roleName === r.name;
+                const isSelected = roleName === r.name && !isCustomMode;
                 return (
                   <button
                     key={r.id || r.name}
                     type="button"
                     className={`modal-role-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => handleSelectRole(r.name)}
+                    onClick={() => {
+                      setIsCustomMode(false);
+                      handleSelectRole(r.name);
+                    }}
                   >
                     <span className="modal-role-icon">{r.icon || "📌"}</span>
                     <div className="modal-role-details">
@@ -412,7 +417,65 @@ function ResumeForm({
                   </button>
                 );
               })}
+
+              {/* Others / Custom Role Option */}
+              <button
+                type="button"
+                className={`modal-role-card ${isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName) ? "selected" : ""}`}
+                onClick={() => {
+                  setIsCustomMode(true);
+                  if (!rolesList.some((r) => r.name === roleName) && roleName) {
+                    setCustomRoleInput(roleName);
+                  }
+                }}
+              >
+                <span className="modal-role-icon">✏️</span>
+                <div className="modal-role-details">
+                  <strong>Others (Custom Job Role)</strong>
+                  <small>Type your own specific role (e.g. DevOps Engineer, Flutter Developer)</small>
+                </div>
+                {(isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName)) && (
+                  <span className="modal-selected-check">✓</span>
+                )}
+              </button>
             </div>
+
+            {/* Custom Role Input Box */}
+            {(isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName)) && (
+              <div className="modal-custom-role-section">
+                <label className="modal-custom-role-label">
+                  <span>🎯 Enter Custom Job Role:</span>
+                </label>
+                <div className="modal-custom-role-input-row">
+                  <input
+                    type="text"
+                    className="modal-custom-role-input"
+                    placeholder="e.g. DevOps Engineer, Flutter Developer, UI/UX Designer..."
+                    value={customRoleInput}
+                    onChange={(e) => setCustomRoleInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && customRoleInput.trim()) {
+                        e.preventDefault();
+                        handleSelectRole(customRoleInput.trim());
+                      }
+                    }}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className="modal-custom-role-btn"
+                    onClick={() => {
+                      if (customRoleInput.trim()) {
+                        handleSelectRole(customRoleInput.trim());
+                      }
+                    }}
+                    disabled={!customRoleInput.trim()}
+                  >
+                    Apply Role
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="modal-footer">
               <button

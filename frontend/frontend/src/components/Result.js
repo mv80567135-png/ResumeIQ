@@ -11,7 +11,6 @@ function Result({ result }) {
   const matchedSkills = result.matched_skills || [];
   const missingSkills = result.missing_skills || [];
   const irrelevantSkills = result.irrelevant_skills || [];
-  const newlyLearned = result.newly_discovered_skills || [];
 
   let statusClass = "status-low";
   let statusIcon = "⚠️";
@@ -230,26 +229,6 @@ function Result({ result }) {
             <strong>AI Recruiter Analysis for {displayRoleName}</strong>
           </div>
           <p className="ai-insights-text">{aiInsights}</p>
-        </div>
-      )}
-
-      {/* 6. AI Auto-Learning Discovery Notification */}
-      {newlyLearned.length > 0 && (
-        <div className="ai-learned-alert">
-          <span className="ai-learned-icon">🤖</span>
-          <div>
-            <strong>AI Auto-Learned {newlyLearned.length} New Skill(s):</strong>
-            <div className="ai-learned-chips">
-              {newlyLearned.map((s) => (
-                <span key={s} className="learned-chip">
-                  ✨ {s}
-                </span>
-              ))}
-            </div>
-            <span className="ai-learned-subtext">
-              These newly discovered technical terms have been permanently indexed into the AI Knowledge Base!
-            </span>
-          </div>
         </div>
       )}
     </div>
