@@ -1,6 +1,10 @@
 import re
+import logging
 from .models import Skill, AIEngineStats
 from .skills_data import INITIAL_SKILLS, JOB_ROLES
+from .llm_evaluator import evaluate_with_ai_platform
+
+logger = logging.getLogger(__name__)
 
 EXCLUDED_NON_SKILLS = {
     # Locations, cities, states, countries, work modes
@@ -78,6 +82,27 @@ def is_valid_skill(name):
         if loc in clean.split():
             return False
     return True
+
+
+# Domain boundary definitions to ensure software skills are NEVER classified as out-of-scope for tech roles
+NON_IT_CROSS_DOMAIN_KEYWORDS = {
+    "accounting", "tally", "tally prime", "gst", "taxation", "auditing", "financial reporting",
+    "balance sheet", "general ledger", "payroll", "bookkeeping", "corporate finance",
+    "dcf valuation", "equity research", "mergers and acquisitions", "wealth management",
+    "talent acquisition", "technical recruitment", "headhunting", "sourcing", "employee engagement",
+    "hr operations", "onboarding", "ats", "sales pipeline", "cold calling", "telecalling",
+    "lead generation", "crm pipeline", "b2b sales", "client acquisition", "field sales",
+    "supply chain", "logistics", "procurement", "inventory management", "fleet management"
+}
+
+IT_CROSS_DOMAIN_KEYWORDS = {
+    "python", "javascript", "typescript", "c++", "c#", "java", "php", "ruby", "rust", "go", "golang",
+    "html", "html5", "css", "css3", "tailwind css", "react", "react.js", "angular", "vue.js", "next.js",
+    "node.js", "node", "express", "express.js", "django", "flask", "fastapi", "spring boot",
+    "docker", "kubernetes", "aws", "azure", "gcp", "terraform", "ci/cd", "jenkins", "linux", "bash",
+    "sql", "mysql", "postgresql", "mongodb", "redis", "cassandra", "git", "github", "gitlab",
+    "machine learning", "deep learning", "pytorch", "tensorflow", "scikit-learn", "selenium", "postman"
+}
 
 
 def seed_skills_if_empty():
@@ -214,6 +239,12 @@ def build_custom_role_definition(role_name, normalized_domain):
 
     # Pre-mapped domain competencies for common specialized roles
     role_keyword_map = {
+        "software": ["python", "javascript", "java", "sql", "git", "rest api", "html5", "css3", "react", "node.js", "docker", "typescript", "tailwind css", "mongodb", "postgresql", "data structures", "algorithms"],
+        "developer": ["javascript", "python", "react", "node.js", "sql", "git", "rest api", "html5", "css3", "docker", "typescript", "tailwind css", "postgresql"],
+        "engineer": ["python", "java", "c++", "sql", "git", "data structures", "algorithms", "system design", "docker", "linux", "rest api"],
+        "web": ["html5", "css3", "javascript", "react", "tailwind css", "node.js", "typescript", "git", "rest api", "responsive design"],
+        "full stack": ["javascript", "react", "node.js", "html5", "css3", "sql", "mongodb", "postgresql", "rest api", "git", "docker", "tailwind css"],
+        "backend": ["node.js", "python", "java", "sql", "postgresql", "mongodb", "rest api", "docker", "express.js", "django", "fastapi", "git"],
         "devops": ["docker", "kubernetes", "ci/cd", "jenkins", "aws", "terraform", "linux", "git", "ansible", "bash", "monitoring"],
         "cloud": ["aws", "azure", "google cloud platform", "docker", "kubernetes", "terraform", "microservices", "linux"],
         "flutter": ["flutter", "dart", "mobile development", "android", "ios", "rest api", "firebase", "state management", "git"],
@@ -224,6 +255,9 @@ def build_custom_role_definition(role_name, normalized_domain):
         "ux": ["figma", "ui/ux design", "wireframing", "prototyping", "user research", "usability testing", "adobe xd"],
         "design": ["figma", "ui/ux design", "wireframing", "prototyping", "adobe photoshop", "adobe illustrator", "graphic design"],
         "python": ["python", "django", "flask", "fastapi", "sql", "postgresql", "rest api", "docker", "git"],
+        "node": ["node.js", "express.js", "javascript", "typescript", "mongodb", "postgresql", "rest api", "docker", "git"],
+        "react": ["react", "javascript", "typescript", "redux", "html5", "css3", "tailwind css", "next.js", "git", "rest api"],
+        "java": ["java", "spring boot", "microservices", "sql", "postgresql", "hibernate", "rest api", "docker", "git"],
         "qa": ["manual testing", "automation testing", "selenium", "cypress", "unit testing", "test cases", "jira", "api testing"],
         "test": ["manual testing", "automation testing", "selenium", "test cases", "unit testing", "jira", "postman"],
         "data analyst": ["sql", "python", "power bi", "tableau", "excel", "data analysis", "data visualization", "pandas"],
@@ -257,6 +291,11 @@ def build_custom_role_definition(role_name, normalized_domain):
 
     # Fallback to domain foundational skills if pool is small
     if len(combined_pool) < 8:
+        if normalized_domain == "IT":
+            it_foundations = ["python", "javascript", "react", "node.js", "sql", "git", "rest api", "html5", "css3", "docker", "tailwind css", "postgresql", "data structures"]
+            for s in it_foundations:
+                if s not in combined_pool and is_valid_skill(s):
+                    combined_pool.append(s)
         for s in db_skills[:14]:
             if s not in combined_pool:
                 combined_pool.append(s)
@@ -324,7 +363,11 @@ def compute_single_role_evaluation(r, normalized_domain, matched_skills, all_res
         found_fund = sum(1 for f in fundamentals if f in matched_skills)
         fund_pts = min(found_fund * 3.0, 15.0)
 
-        role_benchmark_score = round(min(primary_pts + sec_pts + fund_pts, 100.0), 1)
+        # Bonus reward for additional technical competencies
+        additional_skills_count = sum(1 for s in matched_skills if s not in role_all_desired)
+        bonus_tech_pts = min(additional_skills_count * 2.0, 10.0)
+
+        role_benchmark_score = round(min(primary_pts + sec_pts + fund_pts + bonus_tech_pts, 100.0), 1)
     else:
         primary_ratio = len(role_primary_matched) / max(len(role_primary) * 0.6, 1)
         primary_pts = min(primary_ratio * 70.0, 70.0)
@@ -332,7 +375,10 @@ def compute_single_role_evaluation(r, normalized_domain, matched_skills, all_res
         sec_ratio = len(role_secondary_matched) / max(len(role_secondary) * 0.5, 1)
         sec_pts = min(sec_ratio * 30.0, 30.0)
 
-        role_benchmark_score = round(min(primary_pts + sec_pts, 100.0), 1)
+        additional_skills_count = sum(1 for s in matched_skills if s not in role_all_desired)
+        bonus_pts = min(additional_skills_count * 2.0, 10.0)
+
+        role_benchmark_score = round(min(primary_pts + sec_pts + bonus_pts, 100.0), 1)
 
     if has_jd and jd_score is not None:
         final_score = round((0.60 * jd_score) + (0.40 * role_benchmark_score), 1)
@@ -341,10 +387,13 @@ def compute_single_role_evaluation(r, normalized_domain, matched_skills, all_res
 
     final_score = max(0.0, min(100.0, final_score))
 
-    # Relevant matched skills for this specific role
-    role_matched = [s for s in matched_skills if s in role_all_desired]
-    if len(role_matched) < 3:
-        role_matched = matched_skills  # fallback to all domain matched
+    # Relevant matched skills for this specific role:
+    # Prioritizes primary/secondary role skills, followed by complementary domain skills
+    desired_matched = [s for s in matched_skills if s in role_all_desired]
+    additional_matched = [s for s in matched_skills if s not in role_all_desired]
+    role_matched = desired_matched + additional_matched
+    if len(role_matched) == 0:
+        role_matched = matched_skills
 
     # Missing skills for this specific role
     combined_missing = []
@@ -358,12 +407,19 @@ def compute_single_role_evaluation(r, normalized_domain, matched_skills, all_res
             combined_missing.append(s)
 
     # Irrelevant / Out-of-Scope skills for this role:
-    # Skills detected in resume that do NOT belong to this role's domain or requirements
+    # ONLY skills from an unrelated cross-domain (e.g., Non-IT business skills in a tech role)
+    # Valid software, web, database, or engineering skills are NEVER marked as irrelevant!
     all_found = all_resume_skills or matched_skills
     irrelevant = []
     for s in all_found:
-        if s not in role_all_desired:
-            irrelevant.append(s)
+        if normalized_domain == "IT":
+            if s in NON_IT_CROSS_DOMAIN_KEYWORDS and s not in IT_CROSS_DOMAIN_KEYWORDS:
+                if s not in irrelevant:
+                    irrelevant.append(s)
+        else:
+            if s in IT_CROSS_DOMAIN_KEYWORDS and s not in NON_IT_CROSS_DOMAIN_KEYWORDS:
+                if s not in irrelevant:
+                    irrelevant.append(s)
 
     if final_score >= 80:
         eligibility_status = f"Highly Eligible ({r_name})"
@@ -485,8 +541,11 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
             final_score = jd_score
             matched_skills_final = jd_matched_skills
             missing_skills_final = jd_missing_skills[:10]
-            # Irrelevant: resume skills not asked in JD
-            irrelevant_skills_final = [s for s in all_matched_resume_skills if s not in jd_matched_skills][:10]
+            # Irrelevant: strictly cross-domain skills (e.g. Non-IT accounting/taxation skills in IT resume)
+            if normalized_domain == "IT":
+                irrelevant_skills_final = [s for s in other_domain_skills if is_valid_skill(s) and s not in IT_CROSS_DOMAIN_KEYWORDS][:10]
+            else:
+                irrelevant_skills_final = [s for s in other_domain_skills if is_valid_skill(s) and s not in NON_IT_CROSS_DOMAIN_KEYWORDS][:10]
 
             if final_score >= 80:
                 eligibility_status = "Highly Eligible (JD Match)"
@@ -529,6 +588,15 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
         role = get_role_definition(normalized_domain, role_name)
         resolved_role_name = role["name"]
 
+        # Call external AI platform (Google Gemini 2.5 Flash / OpenAI) if API key configured
+        ai_platform_eval = evaluate_with_ai_platform(
+            raw_text=raw_text,
+            role_name=resolved_role_name,
+            domain=normalized_domain,
+            job_description=job_description if has_jd else "",
+            candidate_name=candidate_name
+        )
+
         all_roles_evaluations = {}
         domain_roles = list(JOB_ROLES.get(normalized_domain, JOB_ROLES["IT"]))
         if role.get("is_custom"):
@@ -549,15 +617,38 @@ def evaluate_resume(raw_text, job_type="IT", role_name="", job_description="", f
             all_roles_evaluations[r["name"]] = single_eval
 
         active_eval = all_roles_evaluations.get(resolved_role_name, list(all_roles_evaluations.values())[0])
-        final_score = active_eval["score"]
-        eligibility_status = active_eval["eligibility_status"]
-        insights = active_eval["ai_insights"]
-        matched_skills_final = active_eval["matched_skills"]
-        missing_skills_final = active_eval["missing_skills"]
 
-        # Irrelevant skills: Cross-domain skills (e.g. Non-IT skills in IT resume) + out of scope skills
-        irrelevant_candidates = other_domain_skills + [s for s in active_eval.get("irrelevant_skills", []) if s not in other_domain_skills]
-        irrelevant_skills_final = irrelevant_candidates[:12]
+        if ai_platform_eval:
+            final_score = ai_platform_eval["score"]
+            eligibility_status = ai_platform_eval["eligibility_status"]
+            insights = ai_platform_eval["ai_insights"]
+            matched_skills_final = ai_platform_eval["matched_skills"] or active_eval["matched_skills"]
+            missing_skills_final = ai_platform_eval["missing_skills"] or active_eval["missing_skills"]
+            raw_ai_irrelevant = ai_platform_eval.get("irrelevant_skills", [])
+            if normalized_domain == "IT":
+                irrelevant_skills_final = [s for s in raw_ai_irrelevant if s not in IT_CROSS_DOMAIN_KEYWORDS and is_valid_skill(s)][:10]
+            else:
+                irrelevant_skills_final = [s for s in raw_ai_irrelevant if s not in NON_IT_CROSS_DOMAIN_KEYWORDS and is_valid_skill(s)][:10]
+        else:
+            final_score = active_eval["score"]
+            eligibility_status = active_eval["eligibility_status"]
+            insights = active_eval["ai_insights"]
+            matched_skills_final = active_eval["matched_skills"]
+            missing_skills_final = active_eval["missing_skills"]
+            # Strictly cross-domain skills: e.g. Non-IT skills in IT resume
+            # Software/dev/web/database skills are NEVER irrelevant for an IT role!
+            if normalized_domain == "IT":
+                cross_domain_found = [s for s in other_domain_skills if is_valid_skill(s) and s not in IT_CROSS_DOMAIN_KEYWORDS]
+                for s in active_eval.get("irrelevant_skills", []):
+                    if s not in cross_domain_found and s not in IT_CROSS_DOMAIN_KEYWORDS and is_valid_skill(s):
+                        cross_domain_found.append(s)
+                irrelevant_skills_final = cross_domain_found[:10]
+            else:
+                cross_domain_found = [s for s in other_domain_skills if is_valid_skill(s) and s not in NON_IT_CROSS_DOMAIN_KEYWORDS]
+                for s in active_eval.get("irrelevant_skills", []):
+                    if s not in cross_domain_found and s not in NON_IT_CROSS_DOMAIN_KEYWORDS and is_valid_skill(s):
+                        cross_domain_found.append(s)
+                irrelevant_skills_final = cross_domain_found[:10]
 
     # Update AI Engine Stats
     stats, _ = AIEngineStats.objects.get_or_create(id=1)

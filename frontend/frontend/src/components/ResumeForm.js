@@ -23,7 +23,8 @@ export const DOMAIN_OPTIONS = [
 
 export const DEFAULT_ROLES = {
   IT: [
-    { id: "full-stack", name: "Full Stack Developer", icon: "💻", desc: "Frontend, Backend & Database development" },
+    { id: "software-developer", name: "Software Developer", icon: "💻", desc: "Python, JavaScript, React, Node.js, Web & Software Development" },
+    { id: "full-stack", name: "Full Stack Developer", icon: "🌐", desc: "Frontend, Backend & Database development" },
     { id: "ai-engineer", name: "AI / Machine Learning Engineer", icon: "🤖", desc: "Deep Learning, PyTorch, TensorFlow & Neural Networks" },
     { id: "genai-engineer", name: "Generative AI & LLM Engineer", icon: "✨", desc: "LangChain, RAG, Vector DBs, Prompt Engineering & LLMs" },
     { id: "backend", name: "Backend Developer", icon: "⚙️", desc: "APIs, microservices, databases & server architecture" },

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import ReactDOM from "react-dom";
 import "./App.css";
 import ResumeForm, { DEFAULT_ROLES } from "./components/ResumeForm";
 import Result from "./components/Result";
@@ -25,6 +26,7 @@ const getOrCreateDeviceId = () => {
 
 function App() {
   const resultRef = useRef(null);
+  const historyRef = useRef(null);
   const [file, setFile] = useState(null);
   const [jobType, setJobType] = useState("");
   const [roleName, setRoleName] = useState("");
@@ -112,6 +114,30 @@ function App() {
       document.body.classList.remove("has-result");
     }
   }, [result]);
+
+  // Lock body scroll when clear history modal is open so mobile view stays stable
+  useEffect(() => {
+    if (showConfirmModal) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showConfirmModal]);
+
+  const handleToggleHistory = () => {
+    const nextState = !showHistory;
+    setShowHistory(nextState);
+    if (nextState) {
+      setTimeout(() => {
+        if (historyRef.current) {
+          historyRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 120);
+    }
+  };
 
   const handleClearResult = () => {
     setResult(null);
@@ -219,7 +245,7 @@ function App() {
 
           <button
             className="history-toggle-btn"
-            onClick={() => setShowHistory(!showHistory)}
+            onClick={handleToggleHistory}
           >
             {showHistory ? "✕ Close History" : `📜 History (${history.length})`}
           </button>
@@ -275,7 +301,7 @@ function App() {
 
         {/* History Drawer / Modal */}
         {showHistory && (
-          <div className="history-card">
+          <div ref={historyRef} className="history-card">
             <div className="history-header">
               <h2>Recent Screenings</h2>
               {history.length > 0 && (
@@ -370,35 +396,37 @@ function App() {
       </main>
 
       {/* Modern Centered Confirmation Modal */}
-      {showConfirmModal && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setShowConfirmModal(false)}
-        >
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-icon">🗑️</div>
-            <h3>Clear All History?</h3>
-            <p>
-              Are you sure you want to delete all saved resume screening records?
-              This action cannot be undone.
-            </p>
-            <div className="modal-actions">
-              <button
-                className="modal-btn-cancel"
-                onClick={() => setShowConfirmModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="modal-btn-confirm"
-                onClick={handleConfirmClearHistory}
-              >
-                Yes, Clear All
-              </button>
+      {showConfirmModal &&
+        ReactDOM.createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={() => setShowConfirmModal(false)}
+          >
+            <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-icon">🗑️</div>
+              <h3>Clear All History?</h3>
+              <p>
+                Are you sure you want to delete all saved resume screening records?
+                This action cannot be undone.
+              </p>
+              <div className="modal-actions">
+                <button
+                  className="modal-btn-cancel"
+                  onClick={() => setShowConfirmModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className="modal-btn-confirm"
+                  onClick={handleConfirmClearHistory}
+                >
+                  Yes, Clear All
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       <footer className="app-footer">
         <p>ResumeIQ • Autonomous AI Skill Learning & Candidate Screening Platform</p>

@@ -6,9 +6,17 @@ Used to bootstrap the database and power the AI learning & screening engine.
 JOB_ROLES = {
     "IT": [
         {
+            "id": "software-developer",
+            "name": "Software Developer",
+            "icon": "💻",
+            "primary_skills": ["python", "javascript", "java", "sql", "git", "rest api", "html5", "css3", "react", "node.js"],
+            "secondary_skills": ["docker", "typescript", "tailwind css", "mongodb", "postgresql", "data structures", "algorithms", "unit testing", "ci/cd", "linux"],
+            "desc": "Designs, develops, tests, and maintains robust modern software applications, services, and web solutions."
+        },
+        {
             "id": "full-stack",
             "name": "Full Stack Developer",
-            "icon": "💻",
+            "icon": "🌐",
             "primary_skills": ["javascript", "react", "node.js", "python", "django", "sql", "postgresql", "rest api", "html", "css", "git"],
             "secondary_skills": ["docker", "typescript", "mongodb", "aws", "tailwind css", "unit testing", "ci/cd", "microservices"],
             "desc": "Designs and builds responsive frontend UI, scalable server APIs, and database persistence."
