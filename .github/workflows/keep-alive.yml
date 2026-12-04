@@ -1,0 +1,15 @@
+name: Keep Render Alive
+
+on:
+  schedule:
+    # Ping every 10 minutes to reduce free-tier spin-down cold starts
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake / Keep-Alive Ping
+        run: |
+          curl -fsSL --max-time 60 https://resumeiq-sf8s.onrender.com/api/health/ || curl -fsSL --max-time 60 https://resumeiq-sf8s.onrender.com/api/roles/

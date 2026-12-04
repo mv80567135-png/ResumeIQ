@@ -73,25 +73,22 @@ body.has-result {
 
 .app-layout {
   width: 100%;
-  max-width: 860px;
+  max-width: 960px;
   margin: 0 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
   box-sizing: border-box;
-  overflow-x: hidden;
-  animation: appEntrance 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: appEntrance 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes appEntrance {
   0% {
     opacity: 0;
-    transform: translateY(18px) scale(0.99);
   }
   100% {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -232,7 +229,9 @@ body.has-result {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
+  z-index: 2;
 }
 
 .form-group {
@@ -942,12 +941,8 @@ select:focus {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   margin: 0;
   background: rgba(15, 23, 42, 0.72);
   backdrop-filter: blur(6px);
@@ -957,14 +952,15 @@ select:focus {
   justify-content: center;
   z-index: 99999;
   animation: modalFadeIn 0.2s ease-out;
-  padding: 16px;
+  padding: clamp(12px, 3vw, 24px);
   box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .modal-box {
   background: #ffffff;
   border-radius: 20px;
-  padding: clamp(22px, 5vw, 32px);
+  padding: clamp(20px, 4vw, 30px);
   width: 100%;
   max-width: 420px;
   max-height: 90vh;
@@ -974,6 +970,7 @@ select:focus {
   animation: modalScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   margin: auto;
   box-sizing: border-box;
+  min-width: 0;
 }
 
 .modal-icon {
@@ -1512,18 +1509,24 @@ select:focus {
    Popup Modals (Role Selection & Job Description)
    ========================================================================== */
 .modal-box.modal-role-picker {
-  max-width: 680px;
-  width: 95%;
-  max-height: 85vh;
+  max-width: 740px;
+  width: 100%;
+  max-height: min(88vh, 760px);
   display: flex;
   flex-direction: column;
   padding: 24px;
+  text-align: left;
+  overflow: hidden;
 }
 
 .modal-box.modal-jd-picker {
-  max-width: 620px;
-  width: 95%;
+  max-width: 640px;
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
   padding: 24px;
+  text-align: left;
 }
 
 .modal-header {
@@ -1532,12 +1535,15 @@ select:focus {
   align-items: flex-start;
   margin-bottom: 16px;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .modal-header-text {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
 }
 
 .modal-title-icon {
@@ -1549,12 +1555,14 @@ select:focus {
   font-size: 1.2rem;
   color: #0f172a;
   font-weight: 800;
+  margin-bottom: 2px;
 }
 
 .modal-header-text p {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin: 0;
+  line-height: 1.4;
 }
 
 .modal-close-x {
@@ -1566,6 +1574,7 @@ select:focus {
   padding: 4px 8px;
   border-radius: 6px;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .modal-close-x:hover {
@@ -1576,11 +1585,14 @@ select:focus {
 /* Modal Roles Grid */
 .modal-roles-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   overflow-y: auto;
-  max-height: 52vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   padding: 4px 2px;
+  box-sizing: border-box;
 }
 
 .modal-role-card {
@@ -1595,6 +1607,9 @@ select:focus {
   text-align: left;
   transition: all 0.18s ease;
   position: relative;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .modal-role-card:hover {
@@ -1616,6 +1631,7 @@ select:focus {
 
 .modal-role-details {
   flex: 1;
+  min-width: 0;
 }
 
 .modal-role-details strong {
@@ -1623,6 +1639,7 @@ select:focus {
   font-size: 0.92rem;
   color: #0f172a;
   line-height: 1.25;
+  word-break: break-word;
 }
 
 .modal-role-details small {
@@ -1630,13 +1647,15 @@ select:focus {
   font-size: 0.74rem;
   color: var(--text-muted);
   margin-top: 3px;
-  line-height: 1.3;
+  line-height: 1.35;
+  word-break: break-word;
 }
 
 .modal-selected-check {
   font-size: 1.1rem;
   font-weight: 800;
   color: var(--primary);
+  flex-shrink: 0;
 }
 
 /* Modal Job Description Body */
@@ -1701,6 +1720,26 @@ select:focus {
   margin-top: 18px;
   border-top: 1px solid #e2e8f0;
   padding-top: 14px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.modal-footer .modal-btn-cancel,
+.modal-footer .modal-btn-confirm {
+  flex: 0 0 auto;
+  min-width: 110px;
+  padding: 10px 20px;
+  min-height: 42px;
+}
+
+.modal-btn-confirm.modal-jd-apply-btn {
+  background: var(--primary);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+.modal-btn-confirm.modal-jd-apply-btn:hover {
+  background: var(--primary-hover);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
 }
 
 .modal-btn-danger {
@@ -2478,7 +2517,7 @@ select:focus {
   }
 
   .modal-roles-grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2695,7 +2734,7 @@ select:focus {
   /* Modals Mobile */
   .modal-box.modal-role-picker,
   .modal-box.modal-jd-picker {
-    width: 96%;
+    width: 100%;
     padding: 16px 14px;
     max-height: 92vh;
     box-sizing: border-box;
@@ -2703,11 +2742,27 @@ select:focus {
 
   .modal-roles-grid {
     grid-template-columns: 1fr;
-    max-height: 58vh;
+    max-height: 55vh;
   }
 
   .modal-header h3 {
     font-size: 1.05rem;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .modal-footer .modal-btn-cancel,
+  .modal-footer .modal-btn-confirm,
+  .modal-footer .modal-btn-danger {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .modal-custom-role-input-row {
+    flex-direction: column;
   }
 
   /* History Card Mobile */

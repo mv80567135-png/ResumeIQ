@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
+import ReactDOM from "react-dom";
 
 export const DOMAIN_OPTIONS = [
   {
@@ -92,6 +93,31 @@ function ResumeForm({
       document.removeEventListener("touchstart", handleClickOutside);
     };
   }, []);
+
+  useEffect(() => {
+    const isAnyModalOpen = showRoleModal || showJdModal;
+    if (isAnyModalOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+
+    const handleEsc = (e) => {
+      if (e.key === "Escape") {
+        setShowRoleModal(false);
+        setShowJdModal(false);
+      }
+    };
+
+    if (isAnyModalOpen) {
+      document.addEventListener("keydown", handleEsc);
+    }
+
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [showRoleModal, showJdModal]);
 
   const selectedDomainObj = DOMAIN_OPTIONS.find((opt) => opt.id === jobType);
 
@@ -369,207 +395,211 @@ function ResumeForm({
       </button>
 
       {/* ============================================================
-          POPUP MODAL 1: Role Selection Popup
+          POPUP MODAL 1: Role Selection Popup (Portaled to body)
           ============================================================ */}
-      {showRoleModal && (
-        <div className="modal-backdrop" onClick={() => setShowRoleModal(false)}>
-          <div
-            className="modal-box modal-role-picker"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div className="modal-header-text">
-                <span className="modal-title-icon">
-                  {activeDomain === "IT" ? "💻" : "💼"}
-                </span>
-                <div>
-                  <h3>Select {activeDomain === "IT" ? "IT & Tech" : "Corporate"} Job Role</h3>
-                  <p>Choose which specific role you want to evaluate the candidate against:</p>
+      {showRoleModal &&
+        ReactDOM.createPortal(
+          <div className="modal-backdrop" onClick={() => setShowRoleModal(false)}>
+            <div
+              className="modal-box modal-role-picker"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-header">
+                <div className="modal-header-text">
+                  <span className="modal-title-icon">
+                    {activeDomain === "IT" ? "💻" : "💼"}
+                  </span>
+                  <div>
+                    <h3>Select {activeDomain === "IT" ? "IT & Tech" : "Corporate"} Job Role</h3>
+                    <p>Choose which specific role you want to evaluate the candidate against:</p>
+                  </div>
                 </div>
-              </div>
-              <button
-                type="button"
-                className="modal-close-x"
-                onClick={() => setShowRoleModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="modal-roles-grid">
-              {rolesList.map((r) => {
-                const isSelected = roleName === r.name && !isCustomMode;
-                return (
-                  <button
-                    key={r.id || r.name}
-                    type="button"
-                    className={`modal-role-card ${isSelected ? "selected" : ""}`}
-                    onClick={() => {
-                      setIsCustomMode(false);
-                      handleSelectRole(r.name);
-                    }}
-                  >
-                    <span className="modal-role-icon">{r.icon || "📌"}</span>
-                    <div className="modal-role-details">
-                      <strong>{r.name}</strong>
-                      {r.desc && <small>{r.desc}</small>}
-                    </div>
-                    {isSelected && <span className="modal-selected-check">✓</span>}
-                  </button>
-                );
-              })}
-
-              {/* Others / Custom Role Option */}
-              <button
-                type="button"
-                className={`modal-role-card ${isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName) ? "selected" : ""}`}
-                onClick={() => {
-                  setIsCustomMode(true);
-                  if (!rolesList.some((r) => r.name === roleName) && roleName) {
-                    setCustomRoleInput(roleName);
-                  }
-                }}
-              >
-                <span className="modal-role-icon">✏️</span>
-                <div className="modal-role-details">
-                  <strong>Others (Custom Job Role)</strong>
-                  <small>Type your own specific role (e.g. DevOps Engineer, Flutter Developer)</small>
-                </div>
-                {(isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName)) && (
-                  <span className="modal-selected-check">✓</span>
-                )}
-              </button>
-            </div>
-
-            {/* Custom Role Input Box */}
-            {(isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName)) && (
-              <div className="modal-custom-role-section">
-                <label className="modal-custom-role-label">
-                  <span>🎯 Enter Custom Job Role:</span>
-                </label>
-                <div className="modal-custom-role-input-row">
-                  <input
-                    type="text"
-                    className="modal-custom-role-input"
-                    placeholder="e.g. DevOps Engineer, Flutter Developer, UI/UX Designer..."
-                    value={customRoleInput}
-                    onChange={(e) => setCustomRoleInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && customRoleInput.trim()) {
-                        e.preventDefault();
-                        handleSelectRole(customRoleInput.trim());
-                      }
-                    }}
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    className="modal-custom-role-btn"
-                    onClick={() => {
-                      if (customRoleInput.trim()) {
-                        handleSelectRole(customRoleInput.trim());
-                      }
-                    }}
-                    disabled={!customRoleInput.trim()}
-                  >
-                    Apply Role
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="modal-btn-cancel"
-                onClick={() => setShowRoleModal(false)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================
-          POPUP MODAL 2: Job Description Popup (No "Optional" label)
-          ============================================================ */}
-      {showJdModal && (
-        <div className="modal-backdrop" onClick={() => setShowJdModal(false)}>
-          <div
-            className="modal-box modal-jd-picker"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="modal-header">
-              <div className="modal-header-text">
-                <span className="modal-title-icon">📋</span>
-                <div>
-                  <h3>Target Job Description</h3>
-                  <p>Paste the job requirements to benchmark candidate skills specifically against this JD:</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="modal-close-x"
-                onClick={() => setShowJdModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="modal-jd-body">
-              <textarea
-                className="modal-jd-textarea"
-                placeholder="Paste the job description or role requirements here... (e.g. Looking for a Python/AI Engineer with experience in PyTorch, LangChain, Docker, AWS...)"
-                rows={7}
-                value={tempJdText}
-                onChange={(e) => setTempJdText(e.target.value)}
-                autoFocus
-              />
-              <div className="modal-jd-meta">
-                <span className="modal-jd-count">
-                  {tempJdText.trim() ? tempJdText.trim().split(/\s+/).filter(Boolean).length : 0} words entered
-                </span>
-                {tempJdText.trim() && (
-                  <button
-                    type="button"
-                    className="modal-jd-clear-text"
-                    onClick={() => setTempJdText("")}
-                  >
-                    Clear Text
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="modal-footer">
-              {jobDescription && (
                 <button
                   type="button"
-                  className="modal-btn-danger"
-                  onClick={handleClearJd}
+                  className="modal-close-x"
+                  onClick={() => setShowRoleModal(false)}
                 >
-                  Remove JD
+                  ✕
                 </button>
+              </div>
+
+              <div className="modal-roles-grid">
+                {rolesList.map((r) => {
+                  const isSelected = roleName === r.name && !isCustomMode;
+                  return (
+                    <button
+                      key={r.id || r.name}
+                      type="button"
+                      className={`modal-role-card ${isSelected ? "selected" : ""}`}
+                      onClick={() => {
+                        setIsCustomMode(false);
+                        handleSelectRole(r.name);
+                      }}
+                    >
+                      <span className="modal-role-icon">{r.icon || "📌"}</span>
+                      <div className="modal-role-details">
+                        <strong>{r.name}</strong>
+                        {r.desc && <small>{r.desc}</small>}
+                      </div>
+                      {isSelected && <span className="modal-selected-check">✓</span>}
+                    </button>
+                  );
+                })}
+
+                {/* Others / Custom Role Option */}
+                <button
+                  type="button"
+                  className={`modal-role-card ${isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName) ? "selected" : ""}`}
+                  onClick={() => {
+                    setIsCustomMode(true);
+                    if (!rolesList.some((r) => r.name === roleName) && roleName) {
+                      setCustomRoleInput(roleName);
+                    }
+                  }}
+                >
+                  <span className="modal-role-icon">✏️</span>
+                  <div className="modal-role-details">
+                    <strong>Others (Custom Job Role)</strong>
+                    <small>Type your own specific role (e.g. DevOps Engineer, Flutter Developer)</small>
+                  </div>
+                  {(isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName)) && (
+                    <span className="modal-selected-check">✓</span>
+                  )}
+                </button>
+              </div>
+
+              {/* Custom Role Input Box */}
+              {(isCustomMode || (!rolesList.some((r) => r.name === roleName) && roleName)) && (
+                <div className="modal-custom-role-section">
+                  <label className="modal-custom-role-label">
+                    <span>🎯 Enter Custom Job Role:</span>
+                  </label>
+                  <div className="modal-custom-role-input-row">
+                    <input
+                      type="text"
+                      className="modal-custom-role-input"
+                      placeholder="e.g. DevOps Engineer, Flutter Developer, UI/UX Designer..."
+                      value={customRoleInput}
+                      onChange={(e) => setCustomRoleInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && customRoleInput.trim()) {
+                          e.preventDefault();
+                          handleSelectRole(customRoleInput.trim());
+                        }
+                      }}
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      className="modal-custom-role-btn"
+                      onClick={() => {
+                        if (customRoleInput.trim()) {
+                          handleSelectRole(customRoleInput.trim());
+                        }
+                      }}
+                      disabled={!customRoleInput.trim()}
+                    >
+                      Apply Role
+                    </button>
+                  </div>
+                </div>
               )}
-              <button
-                type="button"
-                className="modal-btn-cancel"
-                onClick={() => setShowJdModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="modal-btn-confirm"
-                onClick={handleSaveJd}
-              >
-                ✓ Apply Job Description
-              </button>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="modal-btn-cancel modal-role-close-btn"
+                  onClick={() => setShowRoleModal(false)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
+
+      {/* ============================================================
+          POPUP MODAL 2: Job Description Popup (Portaled to body)
+          ============================================================ */}
+      {showJdModal &&
+        ReactDOM.createPortal(
+          <div className="modal-backdrop" onClick={() => setShowJdModal(false)}>
+            <div
+              className="modal-box modal-jd-picker"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="modal-header">
+                <div className="modal-header-text">
+                  <span className="modal-title-icon">📋</span>
+                  <div>
+                    <h3>Target Job Description</h3>
+                    <p>Paste the job requirements to benchmark candidate skills specifically against this JD:</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="modal-close-x"
+                  onClick={() => setShowJdModal(false)}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="modal-jd-body">
+                <textarea
+                  className="modal-jd-textarea"
+                  placeholder="Paste the job description or role requirements here... (e.g. Looking for a Python/AI Engineer with experience in PyTorch, LangChain, Docker, AWS...)"
+                  rows={7}
+                  value={tempJdText}
+                  onChange={(e) => setTempJdText(e.target.value)}
+                  autoFocus
+                />
+                <div className="modal-jd-meta">
+                  <span className="modal-jd-count">
+                    {tempJdText.trim() ? tempJdText.trim().split(/\s+/).filter(Boolean).length : 0} words entered
+                  </span>
+                  {tempJdText.trim() && (
+                    <button
+                      type="button"
+                      className="modal-jd-clear-text"
+                      onClick={() => setTempJdText("")}
+                    >
+                      Clear Text
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                {jobDescription && (
+                  <button
+                    type="button"
+                    className="modal-btn-danger"
+                    onClick={handleClearJd}
+                  >
+                    Remove JD
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="modal-btn-cancel"
+                  onClick={() => setShowJdModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="modal-btn-confirm modal-jd-apply-btn"
+                  onClick={handleSaveJd}
+                >
+                  ✓ Apply Job Description
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

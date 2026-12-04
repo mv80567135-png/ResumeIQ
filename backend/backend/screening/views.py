@@ -187,3 +187,9 @@ def clear_history(request):
     device_id = (request.headers.get("X-Device-Id") or request.data.get("device_id") or "").strip()[:64]
     Resume.objects.filter(device_id=device_id).delete()
     return Response({"message": "History cleared successfully."}, status=status.HTTP_200_OK)
+
+
+@api_view(['GET', 'HEAD'])
+def health_check(request):
+    """Lightweight keep-alive endpoint for uptime monitors."""
+    return Response({"status": "ok"}, status=status.HTTP_200_OK)
